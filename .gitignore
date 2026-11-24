@@ -1,0 +1,27 @@
+# Secrets: test account passwords and database credentials live only in local .env files
+.env
+.env.*
+!.env.example
+
+# Dependencies and local run output
+node_modules/
+automation/logs/
+automation/runs/
+
+# App builds
+*.apk
+*.aab
+*.ipa
+
+# Screenshots from the client's user manual: kept local only
+knowledge-base/images/
+
+# Importer output, regenerated with agent/import-cases.js
+agent/imports/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,23 @@
+{
+  "name": "najm-da-mobile-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebdriverIO + Appium automation for the Najm DA HHD Android app. Each run exports results and videos for the test run dashboard.",
+  "scripts": {
+    "test": "wdio run wdio.conf.js",
+    "test:spec": "wdio run wdio.conf.js --spec",
+    "doctor": "appium driver doctor uiautomator2",
+    "devices": "node scripts/devices.js",
+    "db:check": "node scripts/db-check.js"
+  },
+  "devDependencies": {
+    "@wdio/appium-service": "^9.0.0",
+    "@wdio/cli": "^9.0.0",
+    "@wdio/local-runner": "^9.0.0",
+    "@wdio/mocha-framework": "^9.0.0",
+    "@wdio/spec-reporter": "^9.0.0",
+    "appium": "^2.11.0",
+    "appium-uiautomator2-driver": "^3.7.0",
+    "mssql": "^11.0.2"
+  }
+}

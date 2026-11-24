@@ -1,0 +1,674 @@
+<title>Najm DA Test Runs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column. Run picker on top, then the selected run's summary,
+   the daily history, the per-role breakdown, and the full case list. */
+:root {
+  --bg: #f4f6f7;
+  --surface: #fcfcfb;
+  --sunk: #eaeef0;
+  --line: #d5dbdf;
+  --fg: #16212a;
+  --fg-2: #46555f;
+  --fg-3: #6b7982;
+  --accent: #0f5f78;
+  --accent-fg: #ffffff;
+  --accent-soft: #dcecf1;
+  --pass: #0ca30c;
+  --fail: #d03b3b;
+  --blocked: #fab219;
+  --notrun: #cfd6da;
+  --on-blocked: #0b0b0b;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101518; --surface: #1a1f22; --sunk: #232a2e; --line: #343d43;
+    --fg: #e8edf0; --fg-2: #b3bfc6; --fg-3: #87949c;
+    --accent: #6bbbd4; --accent-fg: #0b1a20; --accent-soft: #1d3540;
+    --notrun: #3b454b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101518; --surface: #1a1f22; --sunk: #232a2e; --line: #343d43;
+  --fg: #e8edf0; --fg-2: #b3bfc6; --fg-3: #87949c;
+  --accent: #6bbbd4; --accent-fg: #0b1a20; --accent-soft: #1d3540;
+  --notrun: #3b454b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1120px; margin: 0 auto; padding-block: 24px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+h1 { font-size: 26px; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 13px; font-weight: 600; margin: 0; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fg-2); }
+p { margin: 0; }
+.muted { color: var(--fg-3); }
+.mono { font-family: var(--mono); font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 14px; font-weight: 500; }
+.btn:hover { border-color: var(--fg-3); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.field { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 10px; min-width: 0; }
+label.lab { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--fg-2); font-weight: 500; min-width: 0; }
+
+header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; }
+header.top .sub { color: var(--fg-2); margin-top: 4px; }
+.runbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.runbar select { max-width: 100%; }
+#newRun { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+#newRun .grow { flex: 1 1 220px; }
+
+.note { background: var(--accent-soft); border-radius: 6px; padding: 10px 14px; color: var(--fg); }
+section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; min-width: 0; }
+
+/* summary */
+.summary { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 24px; align-items: center; }
+.hero { font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.hero small { font-size: 16px; font-weight: 500; color: var(--fg-2); letter-spacing: 0; }
+.stack { display: flex; gap: 2px; height: 18px; border-radius: 4px; overflow: hidden; background: var(--surface); }
+.stack i { display: block; min-width: 0; }
+.seg-pass { background: var(--pass); } .seg-fail { background: var(--fail); }
+.seg-blocked { background: var(--blocked); } .seg-notrun { background: var(--notrun); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; color: var(--fg-2); }
+.legend b { color: var(--fg); font-weight: 600; }
+.pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 700; font-style: normal; line-height: 1; color: #ffffff; flex: none; }
+.ic.pass { background: var(--pass); } .ic.fail { background: var(--fail); }
+.ic.blocked { background: var(--blocked); color: var(--on-blocked); }
+.ic.notrun { background: var(--notrun); color: var(--fg-2); }
+
+/* daily history */
+.trend-scroll { overflow-x: auto; }
+.trend { display: flex; gap: 8px; align-items: stretch; min-width: min-content; }
+.yaxis { display: flex; flex-direction: column; justify-content: space-between; height: 140px; font-size: 11px; color: var(--fg-3); text-align: right; padding-right: 4px; border-right: 1px solid var(--line); }
+.col { border: 0; background: none; padding: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; width: 34px; flex: none; }
+.col .bar { width: 22px; height: 140px; display: flex; flex-direction: column-reverse; gap: 2px; background: var(--sunk); border-radius: 4px 4px 0 0; overflow: hidden; }
+.col .bar i { display: block; width: 100%; }
+.col span { font-size: 11px; color: var(--fg-3); white-space: nowrap; }
+.col[aria-pressed="true"] span { color: var(--fg); font-weight: 600; }
+.col[aria-pressed="true"] .bar { outline: 2px solid var(--accent); outline-offset: 2px; }
+#tip { position: fixed; z-index: 30; pointer-events: none; background: var(--fg); color: var(--bg); border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.45; max-width: 240px; white-space: pre-line; }
+
+/* tables */
+.tscroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--fg-3); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover { background: var(--sunk); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 500; text-align: left; }
+.rolebar { width: 160px; height: 10px; }
+.scen { min-width: 240px; }
+.scen small { display: block; color: var(--fg-3); font-size: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.filters .grow { flex: 1 1 200px; }
+.empty { padding: 28px 12px; text-align: center; color: var(--fg-2); }
+
+/* case dialog */
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); padding: 0; width: min(760px, calc(100vw - 24px)); max-height: calc(100% - 32px); }
+dialog::backdrop { background: rgba(8, 14, 18, 0.55); }
+.dhead { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 18px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.dhead h3 { margin: 2px 0 0; font-size: 18px; font-weight: 600; text-wrap: balance; }
+.dbody { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.dbody h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fg-2); }
+.dbody ul { margin: 0; padding-left: 18px; }
+.steps td { font-size: 14px; }
+.statusrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.statusrow label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.statusrow input { position: absolute; opacity: 0; pointer-events: none; }
+.statusrow label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.statusrow label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea.field { width: 100%; min-height: 76px; resize: vertical; }
+video { width: 100%; max-height: 420px; background: #000000; border-radius: 6px; display: block; }
+.vlabel { font-weight: 600; font-size: 13px; margin: 14px 0 6px; }
+.vlabel:first-child { margin-top: 0; }
+.vidrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.msg { color: var(--fg-2); font-size: 13px; min-height: 1.4em; }
+.dfoot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+
+@media (max-width: 640px) {
+  .summary { grid-template-columns: 1fr; gap: 16px; }
+  .panel { padding: 16px; }
+  .rolebar { width: 90px; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Najm DA Test Runs</h1>
+      <p class="sub" id="catalogLine">Damage Assessment user journeys</p>
+    </div>
+    <div class="runbar">
+      <label class="lab">Run
+        <select class="field" id="runSel" disabled><option>Loading runs…</option></select>
+      </label>
+      <button class="btn primary" id="newRunBtn" hidden>Start a run</button>
+      <button class="btn" id="importBtn" hidden>Import automated run</button>
+      <input type="file" id="importFile" multiple hidden accept=".json,.webm,.mp4">
+    </div>
+  </header>
+
+  <form id="newRun" hidden>
+    <label class="lab">Run date <input class="field" type="date" id="nrDate" required></label>
+    <label class="lab grow">Label (build, cycle or environment) <input class="field" type="text" id="nrLabel" maxlength="80" placeholder="e.g. UAT build 1.0.3, regression"></label>
+    <button class="btn primary" type="submit" id="nrSave">Create run</button>
+    <button class="btn" type="button" id="nrCancel">Cancel</button>
+    <span class="msg" id="nrMsg"></span>
+  </form>
+
+  <p class="note" id="banner" hidden></p>
+
+  <section>
+    <h2 id="sumTitle">Selected run</h2>
+    <div class="panel" id="summary"><p class="muted">Loading runs…</p></div>
+  </section>
+
+  <section>
+    <h2>Daily runs</h2>
+    <div class="panel" id="trendPanel"><p class="muted">Loading runs…</p></div>
+  </section>
+
+  <section>
+    <h2>By user role</h2>
+    <div class="panel tscroll" id="rolePanel"><p class="muted">Loading test cases…</p></div>
+  </section>
+
+  <section>
+    <h2>Test cases</h2>
+    <div class="filters">
+      <label class="lab grow">Search <input class="field" type="search" id="fq" placeholder="ID or scenario"></label>
+      <label class="lab">Role <select class="field" id="fRole"><option value="">All roles</option></select></label>
+      <label class="lab">Result <select class="field" id="fStatus">
+        <option value="">All results</option><option value="pass">Passed</option><option value="fail">Failed</option>
+        <option value="blocked">Blocked</option><option value="notrun">Not run</option><option value="video">Has video</option>
+      </select></label>
+    </div>
+    <div class="panel tscroll" id="casePanel"><p class="muted">Loading test cases…</p></div>
+  </section>
+</div>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="dhead">
+    <div><span class="mono muted" id="dId"></span><h3 id="dTitle"></h3></div>
+    <button class="btn" id="dClose" type="button">Close</button>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</dialog>
+<div id="tip" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  var MAX_VIDEO = 20 * 1024 * 1024;
+  var STATUS = {
+    pass: { label: "Passed", icon: "✓" },
+    fail: { label: "Failed", icon: "✕" },
+    blocked: { label: "Blocked", icon: "!" },
+    notrun: { label: "Not run", icon: "–" }
+  };
+  var ORDER = ["pass", "fail", "blocked", "notrun"];
+
+  var catalog = [], roles = [];
+  var runs = [], runsState = "loading", selId = null;
+  var db = null, user = null, assets = null, myId = null, canWrite = false;
+  var names = {};
+
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var e = document.createElement(tag), k;
+    if (attrs) for (k in attrs) {
+      var v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+      else if (k === "value" || k === "checked" || k === "disabled" || k === "hidden" || k === "selected") e[k] = v;
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var kid = arguments[i];
+      if (kid == null || kid === false) continue;
+      if (Array.isArray(kid)) kid.forEach(function (x) { if (x != null && x !== false) e.append(x.nodeType ? x : document.createTextNode(String(x))); });
+      else e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    }
+    return e;
+  }
+  function pill(st) {
+    var s = STATUS[st] || STATUS.notrun;
+    return h("span", { class: "pill" }, h("i", { class: "ic " + st, "aria-hidden": "true", text: s.icon }), s.label);
+  }
+  function fmtDate(d, long) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || "");
+    if (!m) return "Undated";
+    var dt = new Date(+m[1], +m[2] - 1, +m[3]);
+    return dt.toLocaleDateString(undefined, long ? { weekday: "short", day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" });
+  }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function runName(r) { return fmtDate(r.date, true) + (r.label ? " · " + r.label : ""); }
+  function currentRun() { for (var i = 0; i < runs.length; i++) if (runs[i].id === selId) return runs[i]; return null; }
+  function resultOf(run, id) {
+    var r = run && run.results && run.results[id];
+    return (r && typeof r === "object") ? r : {};
+  }
+  function statusOf(run, id) {
+    var s = resultOf(run, id).status;
+    return (s === "pass" || s === "fail" || s === "blocked") ? s : "notrun";
+  }
+  function tally(run, cases) {
+    var t = { pass: 0, fail: 0, blocked: 0, notrun: 0, total: cases.length };
+    cases.forEach(function (c) { t[statusOf(run, c.id)]++; });
+    return t;
+  }
+  function stack(t, cls) {
+    var bar = h("div", { class: "stack " + (cls || ""), role: "img", "aria-label": t.pass + " passed, " + t.fail + " failed, " + t.blocked + " blocked, " + t.notrun + " not run" });
+    ORDER.forEach(function (k) { if (t[k]) { var i = h("i", { class: "seg-" + k }); i.style.flex = t[k] + " 0 0"; bar.append(i); } });
+    return bar;
+  }
+  function safeLink(u) {
+    try { var x = new URL(String(u)); return x.protocol === "https:" ? x.href : null; } catch (e) { return null; }
+  }
+
+  /* ---------- rendering ---------- */
+  function renderRunPicker() {
+    var sel = $("runSel");
+    sel.replaceChildren();
+    if (!runs.length) {
+      sel.append(h("option", { text: runsState === "loading" ? "Loading runs…" : "No runs yet" }));
+      sel.disabled = true;
+    } else {
+      runs.forEach(function (r) { sel.append(h("option", { value: r.id, selected: r.id === selId, text: runName(r) })); });
+      sel.disabled = false;
+    }
+    $("newRunBtn").hidden = !(db && canWrite);
+    $("importBtn").hidden = !(db && canWrite && catalog.length);
+  }
+
+  function renderSummary() {
+    var box = $("summary"), run = currentRun();
+    $("sumTitle").textContent = run ? "Selected run · " + runName(run) : "Selected run";
+    if (!run) {
+      var text = runsState === "loading" ? "Loading runs…"
+        : runsState === "unreachable" ? "Saved runs can't be reached yet. They will appear here once the connection answers."
+        : runsState === "nodb" ? "Run results are available to signed-in team members."
+        : "No runs recorded yet. " + (canWrite ? "Use Start a run to open today's run, then open any test case to record its result and attach the recording." : "Results will appear here once a tester starts a run.");
+      box.replaceChildren(h("p", { class: "empty", text: text }));
+      return;
+    }
+    var t = tally(run, catalog), done = t.total - t.notrun;
+    var hero = h("div", null,
+      h("div", { class: "hero num" }, String(t.pass), h("small", null, " of " + t.total + " passed")),
+      h("p", { class: "muted num", text: done + " executed, " + t.notrun + " still to run" }));
+    var legend = h("div", { class: "legend num" });
+    ORDER.forEach(function (k) { legend.append(h("span", { class: "pill" }, h("i", { class: "ic " + k, "aria-hidden": "true", text: STATUS[k].icon }), STATUS[k].label + " ", h("b", { text: String(t[k]) }))); });
+    box.replaceChildren(h("div", { class: "summary" }, hero, h("div", null, stack(t), legend)));
+  }
+
+  function renderTrend() {
+    var box = $("trendPanel");
+    if (!runs.length) {
+      box.replaceChildren(h("p", { class: "empty", text: runsState === "loading" ? "Loading runs…" : "Each run adds one column here, so you can compare days at a glance." }));
+      return;
+    }
+    var total = catalog.length || 1;
+    var list = runs.slice(0, 30).reverse();
+    var row = h("div", { class: "trend" }, h("div", { class: "yaxis num", "aria-hidden": "true" }, h("span", { text: total + " cases" }), h("span", { text: "0" })));
+    list.forEach(function (r) {
+      var t = tally(r, catalog);
+      var bar = h("div", { class: "bar" });
+      ["pass", "fail", "blocked"].forEach(function (k) { if (t[k]) { var i = h("i", { class: "seg-" + k }); i.style.height = (t[k] / total * 100) + "%"; bar.append(i); } });
+      var tipText = runName(r) + "\nPassed " + t.pass + "\nFailed " + t.fail + "\nBlocked " + t.blocked + "\nNot run " + t.notrun;
+      var col = h("button", { class: "col", type: "button", "aria-pressed": r.id === selId ? "true" : "false", "aria-label": tipText.replace(/\n/g, ", "),
+        onclick: function () { selId = r.id; renderAll(); },
+        onpointerenter: function (e) { showTip(e.currentTarget, tipText); }, onpointerleave: hideTip,
+        onfocus: function (e) { showTip(e.currentTarget, tipText); }, onblur: hideTip }, bar, h("span", { class: "num", text: fmtDate(r.date) }));
+      row.append(col);
+    });
+    box.replaceChildren(h("div", { class: "trend-scroll" }, row),
+      h("div", { class: "legend" }, pill("pass"), pill("fail"), pill("blocked"), pill("notrun")));
+    var sc = box.querySelector(".trend-scroll"); sc.scrollLeft = sc.scrollWidth;
+  }
+  function showTip(el, text) {
+    var tip = $("tip"), b = el.getBoundingClientRect();
+    tip.textContent = text; tip.hidden = false;
+    var w = tip.offsetWidth, ht = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + "px";
+    tip.style.top = Math.max(8, b.top - ht - 8) + "px";
+  }
+  function hideTip() { $("tip").hidden = true; }
+
+  function renderRoles() {
+    var box = $("rolePanel");
+    if (!catalog.length) return;
+    var run = currentRun();
+    var body = h("tbody");
+    roles.forEach(function (role) {
+      var cases = catalog.filter(function (c) { return c.role === role; });
+      var t = tally(run, cases);
+      body.append(h("tr", null,
+        h("td", null, h("button", { class: "linkbtn", type: "button", text: role, onclick: function () { $("fRole").value = role; renderCases(); $("casePanel").scrollIntoView({ block: "start" }); } })),
+        h("td", { class: "r num", text: String(t.total) }),
+        h("td", null, stack(t, "rolebar")),
+        h("td", { class: "r num", text: String(t.pass) }), h("td", { class: "r num", text: String(t.fail) }),
+        h("td", { class: "r num", text: String(t.blocked) }), h("td", { class: "r num", text: String(t.notrun) })));
+    });
+    box.replaceChildren(h("table", null, h("thead", null, h("tr", null,
+      h("th", { text: "Role" }), h("th", { class: "r", text: "Cases" }), h("th", { text: "Progress" }),
+      h("th", { class: "r", text: "Passed" }), h("th", { class: "r", text: "Failed" }), h("th", { class: "r", text: "Blocked" }), h("th", { class: "r", text: "Not run" }))), body));
+  }
+
+  function renderCases() {
+    var box = $("casePanel");
+    if (!catalog.length) return;
+    var run = currentRun();
+    var q = $("fq").value.trim().toLowerCase(), fr = $("fRole").value, fs = $("fStatus").value;
+    var rows = catalog.filter(function (c) {
+      if (fr && c.role !== fr) return false;
+      if (q && (c.id + " " + c.scenario).toLowerCase().indexOf(q) < 0) return false;
+      if (fs === "video") { var r = resultOf(run, c.id); return !!(r.videoId || safeLink(r.videoLink)); }
+      if (fs && statusOf(run, c.id) !== fs) return false;
+      return true;
+    });
+    if (!rows.length) { box.replaceChildren(h("p", { class: "empty", text: "No test cases match these filters." })); return; }
+    var body = h("tbody"), ids = [];
+    rows.forEach(function (c) {
+      var r = resultOf(run, c.id), hasVideo = !!(r.videoId || safeLink(r.videoLink));
+      var who = h("td", { class: "muted", text: "" });
+      if (typeof r.by === "string" && r.by) { who.dataset.uid = r.by; who.textContent = names[r.by] || "…"; ids.push(r.by); }
+      body.append(h("tr", { class: "click", onclick: function () { openCase(c); } },
+        h("td", { class: "mono" }, h("button", { class: "linkbtn mono", type: "button", text: c.id })),
+        h("td", { class: "scen" }, c.scenario, h("small", { text: c.role })),
+        h("td", { text: c.priority || "" }),
+        h("td", null, pill(statusOf(run, c.id))),
+        h("td", { text: hasVideo ? "▶ Recording" : "" }),
+        who));
+    });
+    box.replaceChildren(h("table", null, h("thead", null, h("tr", null,
+      h("th", { text: "ID" }), h("th", { text: "Scenario" }), h("th", { text: "Priority" }), h("th", { text: "Result" }), h("th", { text: "Video" }), h("th", { text: "Tested by" }))), body));
+    resolveNames(ids);
+  }
+  function resolveNames(ids) {
+    if (!user || !ids.length) { document.querySelectorAll("[data-uid]").forEach(function (el) { if (el.textContent === "…") el.textContent = "Team member"; }); return; }
+    user.profiles(ids).then(function (ps) {
+      for (var id in ps) names[id] = ps[id].isMe ? (ps[id].name || "You") : (ps[id].name || "Team member");
+      document.querySelectorAll("[data-uid]").forEach(function (el) { el.textContent = names[el.dataset.uid] || "Team member"; });
+    });
+  }
+  function renderAll() { renderRunPicker(); renderSummary(); renderTrend(); renderRoles(); renderCases(); }
+
+  /* ---------- case dialog ---------- */
+  function openCase(c) {
+    var run = currentRun(), cur = Object.assign({}, resultOf(run, c.id));
+    $("dId").textContent = c.id + " · " + c.role + (c.priority ? " · " + c.priority : "");
+    $("dTitle").textContent = c.scenario;
+    var body = $("dBody"); body.replaceChildren();
+
+    if (c.pre && c.pre.length) {
+      var ul = h("ul");
+      c.pre.forEach(function (p) { String(p).split("\n").forEach(function (line) { line = line.replace(/^[•\-\s]+/, "").trim(); if (line) ul.append(h("li", { text: line })); }); });
+      body.append(h("div", null, h("h4", { text: "Preconditions" }), ul));
+    }
+    var tb = h("tbody");
+    c.steps.forEach(function (s, i) { tb.append(h("tr", null, h("td", { class: "num muted", text: String(i + 1) }), h("td", { text: s.s || "" }), h("td", { text: s.e || "—" }))); });
+    body.append(h("div", null, h("h4", { text: "Steps" }), h("div", { class: "tscroll" }, h("table", { class: "steps" }, h("thead", null, h("tr", null, h("th", { text: "#" }), h("th", { text: "Step" }), h("th", { text: "Expected result" }))), tb))));
+
+    if (!run) {
+      body.append(h("p", { class: "note", text: canWrite ? "Start a run to record a result and attach a recording for this test case." : "No run is selected, so there is no result to show yet." }));
+      $("dlg").showModal(); return;
+    }
+
+    var msg = h("span", { class: "msg", role: "status" });
+    function say(t) { msg.textContent = t || ""; }
+    function ref() { return db.doc("runs/" + run.id); }
+    function writeErr(e) {
+      var code = e && e.code;
+      if (code === "invalid_argument" || code === "not_granted" || code === "revoked") return "You have view-only access to this dashboard, so this wasn't saved.";
+      if (code === "quota_exceeded") return "The dashboard's storage is full. Ask an editor to remove old runs.";
+      return "Couldn't save just now. Check your connection and try again.";
+    }
+
+    /* recording */
+    var vidBox = h("div");
+    function drawVideo() {
+      vidBox.replaceChildren();
+      var link = safeLink(cur.videoLink);
+      if (cur.videoId && /^[A-Za-z0-9]{32}$/.test(cur.videoId)) {
+        var v = h("video", { controls: true, preload: "metadata", playsinline: true, src: "/_blob/" + cur.videoId });
+        v.addEventListener("error", function () { v.replaceWith(h("p", { class: "muted", text: "This recording can't be loaded here." })); });
+        var many = Array.isArray(cur.videos) && cur.videos.length > 1;
+        if (many && cur.videos[0] && cur.videos[0].label) vidBox.append(h("p", { class: "vlabel", text: String(cur.videos[0].label) }));
+        vidBox.append(v);
+        if (many) cur.videos.slice(1).forEach(function (x) {
+          if (!x || !/^[A-Za-z0-9]{32}$/.test(x.id)) return;
+          vidBox.append(h("p", { class: "vlabel", text: String(x.label || "Recording") }), h("video", { controls: true, preload: "metadata", playsinline: true, src: "/_blob/" + x.id }));
+        });
+        if (!many && cur.videoName) vidBox.append(h("p", { class: "muted", text: String(cur.videoName) }));
+      } else if (!link) {
+        vidBox.append(h("p", { class: "muted", text: "No recording attached for this run." }));
+      }
+      if (link) vidBox.append(h("p", null, h("a", { href: link, target: "_blank", rel: "noopener noreferrer", text: "Open linked recording" })));
+      if (!canWrite) return;
+      var row = h("div", { class: "vidrow" });
+      if (assets) {
+        var file = h("input", { type: "file", accept: "video/mp4,video/webm,.mp4,.webm", id: "vidFile", hidden: true, onchange: function () { upload(file.files[0]); file.value = ""; } });
+        var plural = Array.isArray(cur.videos) && cur.videos.length > 1;
+        row.append(file, h("button", { class: "btn", type: "button", text: plural ? "Replace all recordings" : cur.videoId ? "Replace recording" : "Upload recording", onclick: function () { file.click(); } }));
+        if (cur.videoId) row.append(h("button", { class: "btn", type: "button", text: plural ? "Remove all recordings" : "Remove recording", onclick: removeVideo }));
+        row.append(h("span", { class: "muted", text: "MP4 or WebM, up to 20 MB" }));
+      } else {
+        row.append(h("span", { class: "muted", text: "Uploading isn't available for your access level. Paste a link to the recording below instead." }));
+      }
+      vidBox.append(row);
+    }
+    function upload(f) {
+      if (!f) return;
+      var type = /\.webm$/i.test(f.name) ? "video/webm" : /\.mp4$/i.test(f.name) ? "video/mp4" : f.type;
+      if (type !== "video/mp4" && type !== "video/webm") return say("Only MP4 or WebM recordings can be uploaded.");
+      if (f.size > MAX_VIDEO) return say("This recording is " + (f.size / 1048576).toFixed(1) + " MB and the limit is 20 MB. Trim or compress it, or paste a link to it instead.");
+      say("Uploading recording…");
+      var old = oldIds();
+      assets.upload(f, { type: type }).then(function (res) {
+        var patch = {}; patch[c.id] = { videoId: res.id, videoName: f.name.slice(0, 120), videos: null, by: myId, at: new Date().toISOString() };
+        return ref().update({ results: patch }).then(function () {
+          cur.videoId = res.id; cur.videoName = f.name.slice(0, 120); cur.videos = null;
+          old.forEach(function (id) { if (id !== res.id) assets.delete(id).catch(function () {}); });
+          drawVideo(); say("Recording attached.");
+        });
+      }).catch(function (e) {
+        var code = e && e.code;
+        say(code === "too_large" ? "This recording is over the 20 MB limit. Trim or compress it, or paste a link instead."
+          : code === "unsupported_type" ? "This file type can't be uploaded. Use MP4 or WebM."
+          : code === "quota_or_state" ? "The dashboard's video storage is full. Ask an editor to remove old recordings, or paste a link instead."
+          : code === "rate_limited" ? "Too many uploads at once. Wait a moment and try again."
+          : (code === "invalid_argument" || code === "not_granted") ? writeErr(e)
+          : "The upload didn't finish. Check your connection and try again.");
+      });
+    }
+    function oldIds() {
+      var ids = cur.videoId ? [cur.videoId] : [];
+      if (Array.isArray(cur.videos)) cur.videos.forEach(function (x) { if (x && typeof x.id === "string" && ids.indexOf(x.id) < 0) ids.push(x.id); });
+      return ids;
+    }
+    function removeVideo() {
+      var old = oldIds(), patch = {}; patch[c.id] = { videoId: null, videoName: null, videos: null };
+      say("Removing recording…");
+      ref().update({ results: patch }).then(function () {
+        cur.videoId = null; cur.videoName = null; cur.videos = null;
+        if (assets) old.forEach(function (id) { assets.delete(id).catch(function () {}); });
+        drawVideo(); say("Recording removed.");
+      }).catch(function (e) { say(writeErr(e)); });
+    }
+    drawVideo();
+    body.append(h("div", null, h("h4", { text: "Execution recording · " + runName(run) }), vidBox));
+
+    /* result */
+    if (canWrite) {
+      var st = statusOf({ results: (function () { var o = {}; o[c.id] = cur; return o; })() }, c.id);
+      var srow = h("div", { class: "statusrow", role: "radiogroup", "aria-label": "Result" });
+      ORDER.forEach(function (k) {
+        srow.append(h("label", null, h("input", { type: "radio", name: "st", value: k, checked: k === st }), h("i", { class: "ic " + k, "aria-hidden": "true", text: STATUS[k].icon }), STATUS[k].label));
+      });
+      var notes = h("textarea", { class: "field", id: "resNotes", maxlength: "2000", placeholder: "What happened, defect ID, environment details" });
+      notes.value = typeof cur.notes === "string" ? cur.notes : "";
+      var linkIn = h("input", { class: "field", type: "url", id: "resLink", placeholder: "https://… (SharePoint or OneDrive link, for recordings over 20 MB)" });
+      linkIn.value = safeLink(cur.videoLink) || "";
+      var save = h("button", { class: "btn primary", type: "button", text: "Save result", onclick: function () {
+        var chosen = srow.querySelector("input:checked"), lv = linkIn.value.trim();
+        if (lv && !safeLink(lv)) return say("The recording link must start with https://");
+        var patch = {}; patch[c.id] = { status: chosen ? chosen.value : "notrun", notes: notes.value.trim(), videoLink: lv ? safeLink(lv) : null, by: myId, at: new Date().toISOString() };
+        save.disabled = true; say("Saving…");
+        ref().update({ results: patch }).then(function () { $("dlg").close(); }).catch(function (e) { say(writeErr(e)); }).then(function () { save.disabled = false; });
+      } });
+      body.append(h("div", null, h("h4", { text: "Result" }), srow),
+        h("label", { class: "lab" }, "Notes", notes),
+        h("label", { class: "lab" }, "Recording link (optional)", linkIn),
+        h("div", { class: "dfoot" }, msg, save));
+    } else {
+      body.append(h("div", null, h("h4", { text: "Result" }), pill(statusOf(run, c.id)),
+        cur.notes ? h("p", { text: String(cur.notes) }) : null));
+    }
+    $("dlg").showModal();
+  }
+  $("dClose").addEventListener("click", function () { $("dlg").close(); });
+  $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) $("dlg").close(); });
+
+  /* ---------- controls ---------- */
+  $("runSel").addEventListener("change", function (e) { selId = e.target.value; renderAll(); });
+  $("fq").addEventListener("input", renderCases);
+  $("fRole").addEventListener("change", renderCases);
+  $("fStatus").addEventListener("change", renderCases);
+  $("newRunBtn").addEventListener("click", function () { $("nrDate").value = today(); $("nrMsg").textContent = ""; $("newRun").hidden = false; $("nrLabel").focus(); });
+  $("nrCancel").addEventListener("click", function () { $("newRun").hidden = true; });
+  $("newRun").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var date = $("nrDate").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !db) return;
+    $("nrSave").disabled = true; $("nrMsg").textContent = "Creating…";
+    var ref = db.collection("runs").doc();
+    ref.set({ date: date, label: $("nrLabel").value.trim().slice(0, 80), createdBy: myId, createdAt: new Date().toISOString(), results: {} })
+      .then(function () { selId = ref.id; $("newRun").hidden = true; $("nrLabel").value = ""; renderAll(); })
+      .catch(function (err) {
+        $("nrMsg").textContent = (err && (err.code === "invalid_argument" || err.code === "not_granted")) ? "You have view-only access, so a run can't be created." : "Couldn't create the run. Try again.";
+      })
+      .then(function () { $("nrSave").disabled = false; });
+  });
+
+  /* ---------- import a run exported by the automation project ---------- */
+  function note(t) { $("banner").textContent = t; $("banner").hidden = !t; }
+  $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+  $("importFile").addEventListener("change", function (e) {
+    var files = Array.prototype.slice.call(e.target.files || []);
+    e.target.value = "";
+    if (!files.length || !db) return;
+    var jf = files.filter(function (f) { return /\.json$/i.test(f.name); })[0];
+    if (!jf) return note("Select run.json from the run folder together with its video files.");
+    jf.text().then(function (txt) {
+      var data;
+      try { data = JSON.parse(txt); } catch (x) { data = null; }
+      if (!data || data.format !== "najm-da-run-v1" || !/^\d{4}-\d{2}-\d{2}$/.test(data.date) || !data.results || typeof data.results !== "object")
+        return note("That file isn't a run exported by the automation project. Select run.json from an automation run folder.");
+      var known = {}; catalog.forEach(function (c) { known[c.id] = true; });
+      var results = {}, vids = [], now = new Date().toISOString(), count = 0;
+      Object.keys(data.results).forEach(function (id) {
+        if (!known[id]) return;
+        var r = data.results[id] || {};
+        var st = (r.status === "pass" || r.status === "fail" || r.status === "blocked") ? r.status : "notrun";
+        results[id] = { status: st, notes: String(r.notes || "").slice(0, 2000), by: myId, at: now, auto: true };
+        count++;
+        // An end-to-end flow has several recordings (mobile plus one per web user).
+        var list = (Array.isArray(r.videos) && r.videos.length) ? r.videos : (r.video ? [{ file: r.video, label: "" }] : []);
+        list.forEach(function (it) {
+          var f = files.filter(function (x) { return it && x.name === it.file; })[0];
+          if (f) vids.push({ id: id, f: f, label: String(it.label || "").slice(0, 40) });
+        });
+      });
+      if (!count) return note("run.json has no results for the test cases on this dashboard.");
+      // A web export and a mobile export from the same day share a date and label: merge them into one run.
+      var label = String(data.label || "Automated run").slice(0, 80);
+      var same = runs.filter(function (r) { return r.date === data.date && r.label === label; })[0];
+      var ref = same ? db.doc("runs/" + same.id) : db.collection("runs").doc(), done = 0, skipped = 0, totalV = vids.length, got = {};
+      note("Importing run…");
+      function next() {
+        if (!vids.length) return Promise.resolve();
+        var v = vids.shift();
+        if (!assets || v.f.size > MAX_VIDEO) { skipped++; return next(); }
+        note("Uploading recordings… " + (done + skipped + 1) + " of " + totalV);
+        return assets.upload(v.f, { type: /\.mp4$/i.test(v.f.name) ? "video/mp4" : "video/webm" }).then(function (res) {
+          var have = (got[v.id] = got[v.id] || []);
+          have.push({ id: res.id, name: v.f.name.slice(0, 120), label: v.label });
+          var p = {}; p[v.id] = { videoId: have[0].id, videoName: have[0].name, videos: have.slice() };
+          return ref.update({ results: p });
+        }).then(function () { done++; }, function () { skipped++; }).then(next);
+      }
+      var write = same ? ref.update({ results: results }) : ref.set({ date: data.date, label: label, createdBy: myId, createdAt: now, results: results });
+      return write
+        .then(function () { selId = ref.id; renderAll(); return next(); })
+        .then(function () {
+          note((same ? "Added " : "Imported ") + count + " results and " + done + " recordings" + (same ? " to the existing run for that day." : ".") + (skipped ? " " + skipped + " recordings were not attached (over 20 MB, or the upload was refused)." : ""));
+        }, function (err) {
+          note((err && (err.code === "invalid_argument" || err.code === "not_granted")) ? "You have view-only access, so the run can't be imported." : "The import didn't finish. Check your connection and try again.");
+        });
+    });
+  });
+
+  /* ---------- data ---------- */
+  fetch("cases.json").then(function (r) { if (!r.ok) throw new Error("load"); return r.json(); }).then(function (data) {
+    data.forEach(function (g) {
+      roles.push(g.role);
+      (g.cases || []).forEach(function (c) { catalog.push({ id: String(c.id).trim(), role: g.role, scenario: c.scenario || "", priority: c.priority || "", pre: c.pre || [], steps: c.steps || [] }); });
+    });
+    $("catalogLine").textContent = "Damage Assessment user journeys · " + catalog.length + " test cases across " + roles.length + " user roles";
+    roles.forEach(function (r) { $("fRole").append(h("option", { value: r, text: r })); });
+    renderAll();
+  }).catch(function () {
+    $("casePanel").replaceChildren(h("p", { class: "empty", text: "The test case list couldn't be loaded. Reload the page to try again." }));
+    $("rolePanel").replaceChildren(h("p", { class: "empty", text: "The test case list couldn't be loaded." }));
+  });
+
+  function use(n) {
+    try { return (window.claude && window.claude.use) ? window.claude.use(n).catch(function () { return null; }) : Promise.resolve(null); }
+    catch (e) { return Promise.resolve(null); }
+  }
+  Promise.all([use("db"), use("user"), use("assets")]).then(function (ns) {
+    db = ns[0]; user = ns[1]; assets = ns[2];
+    if (!db) { runsState = "nodb"; renderAll(); return; }
+    var who = user ? Promise.all([user.id(), user.can("data.write")]) : Promise.resolve([null, null]);
+    who.then(function (w) {
+      myId = w[0]; canWrite = w[1] !== false;
+      var timer = setTimeout(function () { if (runsState === "loading") { runsState = "unreachable"; renderAll(); } }, 10000);
+      db.collection("runs").orderBy("date", "desc").limit(120).onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(timer);
+        runs = snap.docs.map(function (d) { var x = d.data() || {}; return { id: d.id, date: typeof x.date === "string" ? x.date : "", label: typeof x.label === "string" ? x.label : "", createdAt: typeof x.createdAt === "string" ? x.createdAt : "", results: (x.results && typeof x.results === "object") ? x.results : {} }; });
+        runs.sort(function (a, b) { return a.date === b.date ? (a.createdAt < b.createdAt ? 1 : -1) : (a.date < b.date ? 1 : -1); });
+        runsState = "ready";
+        if (!currentRun()) selId = runs.length ? runs[0].id : null;
+        renderAll();
+      }, function () {
+        clearTimeout(timer);
+        if (!runs.length) runsState = "unreachable";
+        $("banner").textContent = "Live updates stopped. Reload the page to see the latest results."; $("banner").hidden = false;
+        renderAll();
+      });
+    });
+  });
+})();
+</script>

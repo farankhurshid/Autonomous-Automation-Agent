@@ -1,0 +1,796 @@
+[
+    {
+        "role":  "Login (HHD)",
+        "cases":  [
+                      {
+                          "id":  "HHD-LOG-01",
+                          "scenario":  "Log in to the HHD app with valid credentials and OTP",
+                          "priority":  "Critical",
+                          "source":  "manual",
+                          "pre":  [
+                                      "HHD app (current test build) is installed on a physical Android device",
+                                      "Device can reach the test environment (VPN if required)",
+                                      "User has valid, active credentials and a registered mobile number"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Launch the HHD app",
+                                            "e":  "Login screen shows the TAQDEER logo, User name, Password, Remember me, Forget my password, Login button and the version number"
+                                        },
+                                        {
+                                            "s":  "Enter a valid username and password",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Tap Login",
+                                            "e":  "Login Verification screen opens: Verification Code, OTP already sent, six OTP boxes and a 05:00 countdown"
+                                        },
+                                        {
+                                            "s":  "Enter the OTP received on the registered mobile number",
+                                            "e":  "User lands on the Home screen for their role"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "HHD-LOG-02",
+                          "scenario":  "Wrong OTP, expired OTP and Resend OTP on the HHD app",
+                          "priority":  "High",
+                          "source":  "manual",
+                          "pre":  [
+                                      "HHD app is installed",
+                                      "User has valid credentials"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Log in with valid username and password and reach the Login Verification screen",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter a wrong 6-digit OTP",
+                                            "e":  "Error: The OTP is incorrect or has expired."
+                                        },
+                                        {
+                                            "s":  "Wait for the 05:00 countdown to finish",
+                                            "e":  "Resend OTP option appears"
+                                        },
+                                        {
+                                            "s":  "Tap Resend OTP",
+                                            "e":  "A new OTP is sent and the countdown restarts"
+                                        },
+                                        {
+                                            "s":  "Enter the new OTP",
+                                            "e":  "User lands on the Home screen"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "HHD-LOG-03",
+                          "scenario":  "Reset a forgotten password from the HHD app",
+                          "priority":  "High",
+                          "source":  "manual",
+                          "pre":  [
+                                      "HHD app is installed",
+                                      "User\u0027s registered email is known",
+                                      "User can receive the OTP"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Launch the app and tap Forget my password on the login screen",
+                                            "e":  "Forget Password screen opens asking for the registered email"
+                                        },
+                                        {
+                                            "s":  "Enter the registered email and tap Next",
+                                            "e":  "OTP Verification screen opens"
+                                        },
+                                        {
+                                            "s":  "Enter the OTP",
+                                            "e":  "Reset Password screen opens"
+                                        },
+                                        {
+                                            "s":  "Enter the same password in New Password and Confirm New Password, tap Reset Password",
+                                            "e":  "If the password meets the rules, a success message is shown with a LOGIN button"
+                                        },
+                                        {
+                                            "s":  "Tap LOGIN and log in with the new password",
+                                            "e":  "Login succeeds with the new password"
+                                        }
+                                    ]
+                      }
+                  ]
+    },
+    {
+        "role":  "Registration Officer (HHD)",
+        "cases":  [
+                      {
+                          "id":  "HHD-RO-01",
+                          "scenario":  "Register a new DA case on the HHD app, pay by Cash and assign an assessor",
+                          "priority":  "Critical",
+                          "source":  "manual",
+                          "pre":  [
+                                      "Logged in to the HHD app as the RO user",
+                                      "A case reference number or QR code from the accident is available",
+                                      "At least one assessor is on shift"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "On Home, tap Register New Case",
+                                            "e":  "Create New Case screen opens"
+                                        },
+                                        {
+                                            "s":  "Fill in the Case Information section and tap Next",
+                                            "e":  "Option to scan the QR code or enter the Case Reference Number manually"
+                                        },
+                                        {
+                                            "s":  "Scan the QR code or enter the Case Reference Number, tap Next",
+                                            "e":  "Parties Detail pop-up lists the parties in the accident"
+                                        },
+                                        {
+                                            "s":  "Tap Choose Party on one party",
+                                            "e":  "Vehicle Information screen opens with details filled in from the LD system"
+                                        },
+                                        {
+                                            "s":  "Fill in or correct any missing vehicle information, tap Next",
+                                            "e":  "Vehicle Owner type pop-up appears"
+                                        },
+                                        {
+                                            "s":  "Choose the owner type, tap Next",
+                                            "e":  "Vehicle Owner screen opens"
+                                        },
+                                        {
+                                            "s":  "Enter the owner details, upload the mandatory documents, tap Pay Assessment Fees",
+                                            "e":  "Fees Payment screen opens"
+                                        },
+                                        {
+                                            "s":  "Choose Cash and enter the amount in Received from Customer",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Tap End and confirm the Payment",
+                                            "e":  "Thank you screen with Assign Assessor button"
+                                        },
+                                        {
+                                            "s":  "Tap Assign Assessor, choose an active assessor, tap Confirm Assign Assessor",
+                                            "e":  "Thank you screen: case assigned to the assessor, payment complete, Print Receipt button shown"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "HHD-RO-02",
+                          "scenario":  "Register a new DA case on the HHD app and pay by POS",
+                          "priority":  "Critical",
+                          "source":  "manual",
+                          "pre":  [
+                                      "Logged in to the HHD app as the RO user",
+                                      "A POS transaction number is available"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Register a case as in HHD-RO-01 up to the Fees Payment screen",
+                                            "e":  "Fees Payment screen opens"
+                                        },
+                                        {
+                                            "s":  "Choose POS and enter the Transaction No",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Tap End and confirm the Payment",
+                                            "e":  "Thank you screen with Assign Assessor button"
+                                        },
+                                        {
+                                            "s":  "Assign an active assessor and confirm",
+                                            "e":  "Case is assigned to the selected assessor"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "HHD-RO-03",
+                          "scenario":  "Print the receipt after registering and assigning a case",
+                          "priority":  "High",
+                          "source":  "manual",
+                          "pre":  [
+                                      "HHD-RO-01 or HHD-RO-02 completed and the Thank you screen with Print Receipt is shown"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Tap Print Receipt",
+                                            "e":  "Receipt opens in preview"
+                                        },
+                                        {
+                                            "s":  "Check the receipt details (case number, amount, payment method)",
+                                            "e":  "Details match the case just registered"
+                                        },
+                                        {
+                                            "s":  "Tap Done",
+                                            "e":  "The invoice has been printed successfully screen with View All Cases button"
+                                        },
+                                        {
+                                            "s":  "Tap View All Cases",
+                                            "e":  "The new case appears in the case list"
+                                        }
+                                    ]
+                      }
+                  ]
+    },
+    {
+        "role":  "Assessor (HHD)",
+        "cases":  [
+                      {
+                          "id":  "AS-001",
+                          "scenario":  "Login into the HHD application and start the shift for the assessor",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Enter credentials of the assessor user in login screen",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter the OTP sent on the phone number",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on the assigned cases tab",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start shift button",
+                                            "e":  "The shift of assessor will be started and it will show to other users for case re-assignment and to accept and work on the cases"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "AS-002",
+                          "scenario":  "Complete assessment of the case without spare part",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD",
+                                      "Login with authorized assessor user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Select the cases shown to the user under assigned tab with status \"new\", \"under progress\" or \"re-assessment\"",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start case button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the case info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select case path as \"repair without spare part\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ upload all mandatory pictures in the photo info section",
+                                            "e":  "If the case stage is \"re-assessment\", then user can proceed with the old images. If it is a new case then user will enter new images"
+                                        },
+                                        {
+                                            "s":  "Enter all mandatory information in the spare part section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on reiew spare parts and labor info button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Review all the information added and then click on the finish assessment button",
+                                            "e":  "Once the user clicks on the finish assessment button, the case stage will change from assessment in progress to case completed"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "AS-003",
+                          "scenario":  "Complete assessment of the case with spare part",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD",
+                                      "Login with authorized assessor user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Select the cases shown to the user under assigned tab with status \"new\", \"under progress\" or \"re-assessment\"",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start case button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the case info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select case path as \"repair with spare part\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ upload all mandatory pictures in the photo info section",
+                                            "e":  "If the case stage is \"re-assessment\", then user can proceed with the old images. If it is a new case then user will enter new images"
+                                        },
+                                        {
+                                            "s":  "Enter all mandatory information in the spare part section",
+                                            "e":  "If the case path is \"repair with spare part\", then it is mandatory for the user to select atleast one repair type as \"replace\""
+                                        },
+                                        {
+                                            "s":  "Click on reiew spare parts and labor info button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Review all the information added and then click on the finish assessment button",
+                                            "e":  "Once the user clicks on the finish assessment button, the case will be assigned to the Spare part user for further assessment"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "AS-004",
+                          "scenario":  "Complete assessment of the case with evaluation where damage type is (Minor, Moderate or Major)",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD",
+                                      "Login with authorized assessor user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Select the cases shown to the user under assigned tab with status \"new\", \"under progress\" or \"re-assessment\"",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start case button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the case info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select damage type as \"minor\", \"moderate\" or \"major\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select case path as \"evaluation\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ upload all mandatory pictures in the photo info section",
+                                            "e":  "If the case stage is \"re-assessment\", then user can proceed with the old images. If it is a new case then user will enter new images"
+                                        },
+                                        {
+                                            "s":  "Enter all mandatory information in the evaluation section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Review all the information added and then click on the finish assessment button",
+                                            "e":  "Once the user clicks on the finish assessment button, the case will be assigned to the evaluator/ sc user for further assessment"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "AS-005",
+                          "scenario":  "Complete assessment of the case with evaluation where damage type is (Severe)",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD",
+                                      "Login with authorized assessor user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Select the cases shown to the user under assigned tab with status \"new\", \"under progress\" or \"re-assessment\"",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start case button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the case info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select damage type as \"severe\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select case path as \"evaluation\" in damage info section",
+                                            "e":  "If the damage type is selected as \"severe\" than only evaluation will show in the case path"
+                                        },
+                                        {
+                                            "s":  "Enter/ upload all mandatory pictures in the photo info section",
+                                            "e":  "If the case stage is \"re-assessment\", then user can proceed with the old images. If it is a new case then user will enter new images"
+                                        },
+                                        {
+                                            "s":  "Enter all mandatory information in the evaluation section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Review all the information added and then click on the finish assessment button",
+                                            "e":  "Once the user clicks on the finish assessment button, the case will be assigned to the evaluator/ sc user for further assessment"
+                                        }
+                                    ]
+                      }
+                  ]
+    },
+    {
+        "role":  "Evaluator / SC (HHD)",
+        "cases":  [
+                      {
+                          "id":  "HHD-SC-01",
+                          "scenario":  "Evaluate a case with damage type Minor, Moderate or Major on the HHD app",
+                          "priority":  "Critical",
+                          "source":  "manual",
+                          "pre":  [
+                                      "Logged in to the HHD app as the Evaluator (SC) user",
+                                      "A case sent to evaluation with damage Minor, Moderate or Major is assigned to the user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Tap Assigned Cases, then Start Shift",
+                                            "e":  "Assigned cases are listed, including New, under Progress and Re-evaluation"
+                                        },
+                                        {
+                                            "s":  "Tap the case",
+                                            "e":  "Details for case {DACaseNumber} screen opens"
+                                        },
+                                        {
+                                            "s":  "Tap Start Case",
+                                            "e":  "Assessment for {DACaseNumber} opens with tabs Photos, Vehicle Specification, Assessment"
+                                        },
+                                        {
+                                            "s":  "In Photos, use Old Images if present, otherwise upload all mandatory New Images, tap Next",
+                                            "e":  "Vehicle Specification section opens"
+                                        },
+                                        {
+                                            "s":  "Check and fill in Vehicle Specification, tap Continue",
+                                            "e":  "Assessment section opens"
+                                        },
+                                        {
+                                            "s":  "Check and fill in Assessment, tap Submit",
+                                            "e":  "Thank you screen with Back to Cases"
+                                        },
+                                        {
+                                            "s":  "Tap Back to Cases, then open Completed Cases",
+                                            "e":  "The case is completed and shown under Completed Cases"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "HHD-SC-02",
+                          "scenario":  "Evaluate a case with damage type Severe on the HHD app",
+                          "priority":  "Critical",
+                          "source":  "manual",
+                          "pre":  [
+                                      "Logged in to the HHD app as the Evaluator (SC) user",
+                                      "A case sent to evaluation with damage Severe is assigned to the user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Start shift and open the Severe case, tap Start Case",
+                                            "e":  "Assessment for {DACaseNumber} opens"
+                                        },
+                                        {
+                                            "s":  "Complete Photos, Vehicle Specification and Assessment, tap Submit",
+                                            "e":  "Thank you screen"
+                                        },
+                                        {
+                                            "s":  "Check the case status",
+                                            "e":  "Case is assigned to the DA Center Manager with status Pending for Approval"
+                                        }
+                                    ]
+                      }
+                  ]
+    },
+    {
+        "role":  "DA Center Manager (HHD)",
+        "cases":  [
+                      {
+                          "id":  "HHD-MGR-01",
+                          "scenario":  "Approve a severe damage case on the HHD app",
+                          "priority":  "Critical",
+                          "source":  "manual",
+                          "pre":  [
+                                      "Logged in to the HHD app as the DA Center Manager",
+                                      "A Severe case is in Pending for Approval"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "After login, check the first screen",
+                                            "e":  "Severe Damage Classification Approval screen lists cases Pending for Approval"
+                                        },
+                                        {
+                                            "s":  "Tap the case number",
+                                            "e":  "Details pop-up with Approve and Reject buttons"
+                                        },
+                                        {
+                                            "s":  "Tap Approve",
+                                            "e":  "Confirmation pop-up asks for the approval reason"
+                                        },
+                                        {
+                                            "s":  "Enter the reason and tap Yes, Approve",
+                                            "e":  "Success message with Show all cases; the case is completed with status Approved"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "HHD-MGR-02",
+                          "scenario":  "Reject a severe damage case on the HHD app",
+                          "priority":  "Critical",
+                          "source":  "manual",
+                          "pre":  [
+                                      "Logged in to the HHD app as the DA Center Manager",
+                                      "A Severe case is in Pending for Approval"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Tap the case number on Severe Damage Classification Approval",
+                                            "e":  "Details pop-up with Approve and Reject buttons"
+                                        },
+                                        {
+                                            "s":  "Tap Reject",
+                                            "e":  "Confirmation pop-up asks for the rejection reason"
+                                        },
+                                        {
+                                            "s":  "Enter the reason and tap Yes, Reject",
+                                            "e":  "Rejection Successful message with Show all cases; status Rejected"
+                                        },
+                                        {
+                                            "s":  "Log in as the Assessor and open Assigned Cases",
+                                            "e":  "The case is back with the Assessor with the Re-assessment badge"
+                                        }
+                                    ]
+                      }
+                  ]
+    },
+    {
+        "role":  "Comprehensive role (HHD)",
+        "cases":  [
+                      {
+                          "id":  "Comp-003",
+                          "scenario":  "Login into the HHD application and start the shift for the assessor",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Enter credentials of the assessor user in login screen",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter the OTP sent on the phone number",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on the assessment tab at the bottom of the screen",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on the assigned cases tab",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start shift button",
+                                            "e":  "The shift of assessor will be started and it will show to other users for case re-assignment and to accept and work on the cases"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "Comp-004",
+                          "scenario":  "Complete assessment of the case without spare part",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD",
+                                      "Login with authorized comprehensive role user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Select the cases shown to the user under assigned tab with status \"new\", \"under progress\" or \"re-assessment\"",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start case button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the case info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select case path as \"repair without spare part\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ upload all mandatory pictures in the photo info section",
+                                            "e":  "If the case stage is \"re-assessment\", then user can proceed with the old images. If it is a new case then user will enter new images"
+                                        },
+                                        {
+                                            "s":  "Enter all mandatory information in the spare part section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on reiew spare parts and labor info button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Review all the information added and then click on the finish assessment button",
+                                            "e":  "Once the user clicks on the finish assessment button, the case stage will change from assessment in progress to case completed"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "Comp-005",
+                          "scenario":  "Complete assessment of the case with spare part",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD",
+                                      "Login with authorized comprehensive role user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Select the cases shown to the user under assigned tab with status \"new\", \"under progress\" or \"re-assessment\"",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start case button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the case info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select case path as \"repair with spare part\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ upload all mandatory pictures in the photo info section",
+                                            "e":  "If the case stage is \"re-assessment\", then user can proceed with the old images. If it is a new case then user will enter new images"
+                                        },
+                                        {
+                                            "s":  "Enter all mandatory information in the spare part section",
+                                            "e":  "If the case path is \"repair with spare part\", then it is mandatory for the user to select atleast one repair type as \"replace\""
+                                        },
+                                        {
+                                            "s":  "Click on reiew spare parts and labor info button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Review all the information added and then click on the finish assessment button",
+                                            "e":  "Once the user clicks on the finish assessment button, the case will be assigned to the Spare part user for further assessment"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "Comp-006",
+                          "scenario":  "Complete assessment of the case with evaluation where damage type is (Minor, Moderate or Major)",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD",
+                                      "Login with authorized comprehensive role user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Select the cases shown to the user under assigned tab with status \"new\", \"under progress\" or \"re-assessment\"",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start case button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the case info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select damage type as \"minor\", \"moderate\" or \"major\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select case path as \"evaluation\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ upload all mandatory pictures in the photo info section",
+                                            "e":  "If the case stage is \"re-assessment\", then user can proceed with the old images. If it is a new case then user will enter new images"
+                                        },
+                                        {
+                                            "s":  "Enter all mandatory information in the evaluation section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Review all the information added and then click on the finish assessment button",
+                                            "e":  "Once the user clicks on the finish assessment button, the case will be assigned to the evaluator/ sc user for further assessment"
+                                        }
+                                    ]
+                      },
+                      {
+                          "id":  "Comp-007",
+                          "scenario":  "Complete assessment of the case with evaluation where damage type is (Severe)",
+                          "priority":  "Critical",
+                          "source":  "sheet",
+                          "pre":  [
+                                      "Navigate to DA application in HHD",
+                                      "Login with authorized comprehensive role user"
+                                  ],
+                          "steps":  [
+                                        {
+                                            "s":  "Select the cases shown to the user under assigned tab with status \"new\", \"under progress\" or \"re-assessment\"",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Click on start case button",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the case info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Enter/ edit or review all mandatory information in the damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select damage type as \"severe\" in damage info section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Select case path as \"evaluation\" in damage info section",
+                                            "e":  "If the damage type is selected as \"severe\" than only evaluation will show in the case path"
+                                        },
+                                        {
+                                            "s":  "Enter/ upload all mandatory pictures in the photo info section",
+                                            "e":  "If the case stage is \"re-assessment\", then user can proceed with the old images. If it is a new case then user will enter new images"
+                                        },
+                                        {
+                                            "s":  "Enter all mandatory information in the evaluation section",
+                                            "e":  ""
+                                        },
+                                        {
+                                            "s":  "Review all the information added and then click on the finish assessment button",
+                                            "e":  "Once the user clicks on the finish assessment button, the case will be assigned to the evaluator/ sc user for further assessment"
+                                        }
+                                    ]
+                      }
+                  ]
+    }
+]

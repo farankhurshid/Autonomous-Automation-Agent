@@ -1,0 +1,1138 @@
+<title>QA Agent Runs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column for a tester with a device or browser beside them. Run filters and picker on top,
+   then the run's summary with its sibling platforms, history, progress per module, and the case list. */
+:root {
+  --bg: #f3f6f9;
+  --surface: #fdfdfe;
+  --sunk: #e8eef4;
+  --line: #d3dce5;
+  --fg: #14202c;
+  --fg-2: #435565;
+  --fg-3: #687a8a;
+  --accent: #1d65ad;
+  --accent-fg: #ffffff;
+  --accent-soft: #dde9f6;
+  --warn-soft: #fbefd2;
+  --pass: #0ca30c;
+  --fail: #d03b3b;
+  --blocked: #fab219;
+  --notrun: #cdd6de;
+  --on-blocked: #0b0b0b;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151b; --surface: #182029; --sunk: #212b35; --line: #33404c;
+    --fg: #e7edf3; --fg-2: #b0bfcc; --fg-3: #8495a4;
+    --accent: #78b2ea; --accent-fg: #0a1826; --accent-soft: #1c3249; --warn-soft: #3a3020;
+    --notrun: #3a4651;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151b; --surface: #182029; --sunk: #212b35; --line: #33404c;
+  --fg: #e7edf3; --fg-2: #b0bfcc; --fg-3: #8495a4;
+  --accent: #78b2ea; --accent-fg: #0a1826; --accent-soft: #1c3249; --warn-soft: #3a3020;
+  --notrun: #3a4651;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1120px; margin: 0 auto; padding-block: 24px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+h1 { font-size: 26px; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 13px; font-weight: 600; margin: 0; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fg-2); }
+p { margin: 0; }
+.muted { color: var(--fg-3); }
+.mono { font-family: var(--mono); font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 14px; font-weight: 500; }
+.btn:hover { border-color: var(--fg-3); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.field { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 10px; min-width: 0; width: 100%; }
+label.lab, .lab { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--fg-2); font-weight: 500; min-width: 0; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-size: 12px; color: var(--fg-2); font-weight: 500; margin-bottom: 4px; }
+
+header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; }
+header.top .sub { color: var(--fg-2); margin-top: 4px; }
+.runbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.runbar .lab { min-width: 130px; }
+.runbar .lab.wide { min-width: 240px; max-width: 100%; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.form { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; }
+.form h3 { grid-column: 1 / -1; margin: 0; font-size: 16px; font-weight: 600; }
+.form .full { grid-column: 1 / -1; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.checks label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 11px; cursor: pointer; font-size: 14px; color: var(--fg); font-weight: 400; }
+.checks label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+.checks input { accent-color: var(--accent); margin: 0; }
+.devs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+
+.note { background: var(--accent-soft); border-radius: 6px; padding: 10px 14px; color: var(--fg); }
+.note.warn { background: var(--warn-soft); }
+section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; min-width: 0; }
+
+/* summary */
+.summary { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 24px; align-items: center; }
+.hero { font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.hero small { font-size: 16px; font-weight: 500; color: var(--fg-2); letter-spacing: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 13px; color: var(--fg-2); }
+.meta b { color: var(--fg); font-weight: 500; }
+.stack { display: flex; gap: 2px; height: 18px; border-radius: 4px; overflow: hidden; background: var(--sunk); }
+.stack i { display: block; min-width: 0; }
+.seg-pass { background: var(--pass); } .seg-fail { background: var(--fail); }
+.seg-blocked { background: var(--blocked); } .seg-notrun { background: var(--notrun); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; color: var(--fg-2); }
+.legend b { color: var(--fg); font-weight: 600; }
+.pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 700; font-style: normal; line-height: 1; color: #ffffff; flex: none; }
+.ic.pass { background: var(--pass); } .ic.fail { background: var(--fail); }
+.ic.blocked { background: var(--blocked); color: var(--on-blocked); }
+.ic.notrun { background: var(--notrun); color: var(--fg-2); }
+.chip { display: inline-block; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--sunk); color: var(--fg-2); margin-left: 6px; white-space: nowrap; }
+.plat { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--fg); background: var(--sunk); white-space: nowrap; }
+.siblings { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.sib { display: grid; grid-template-columns: 90px 1fr 120px; gap: 12px; align-items: center; border: 0; background: none; padding: 4px 0; text-align: left; }
+.sib[aria-current="true"] .plat { border-color: var(--accent); background: var(--accent-soft); }
+.sib .stack { height: 10px; }
+
+/* daily history */
+.trend-scroll { overflow-x: auto; }
+.trend { display: flex; gap: 8px; align-items: stretch; min-width: min-content; }
+.yaxis { display: flex; flex-direction: column; justify-content: space-between; height: 140px; font-size: 11px; color: var(--fg-3); text-align: right; padding-right: 4px; border-right: 1px solid var(--line); }
+.col { border: 0; background: none; padding: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; width: 40px; flex: none; }
+.col .bar { width: 22px; height: 140px; display: flex; flex-direction: column-reverse; gap: 2px; background: var(--sunk); border-radius: 4px 4px 0 0; overflow: hidden; }
+.col .bar i { display: block; width: 100%; }
+.col span { font-size: 11px; color: var(--fg-3); white-space: nowrap; }
+.col .p { font-family: var(--mono); font-size: 10px; }
+.col[aria-pressed="true"] span { color: var(--fg); font-weight: 600; }
+.col[aria-pressed="true"] .bar { outline: 2px solid var(--accent); outline-offset: 2px; }
+#tip { position: fixed; z-index: 30; pointer-events: none; background: var(--fg); color: var(--bg); border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.45; max-width: 260px; white-space: pre-line; }
+
+/* tables */
+.tscroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--fg-3); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover { background: var(--sunk); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 500; text-align: left; }
+.rolebar { width: 160px; height: 10px; }
+.scen { min-width: 240px; }
+.scen small { display: block; color: var(--fg-3); font-size: 12px; }
+.filters { display: grid; grid-template-columns: 2fr repeat(2, minmax(140px, 1fr)); gap: 10px; align-items: end; }
+.empty { padding: 28px 12px; text-align: center; color: var(--fg-2); }
+
+/* dialogs */
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); padding: 0; width: min(800px, calc(100vw - 24px)); max-height: calc(100% - 32px); }
+dialog::backdrop { background: rgba(8, 14, 20, 0.55); }
+.dhead { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 18px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.dhead h3 { margin: 2px 0 0; font-size: 18px; font-weight: 600; text-wrap: balance; }
+.dbody { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.dbody h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fg-2); }
+.dbody ul { margin: 0; padding-left: 18px; }
+.steps td { font-size: 14px; }
+.steps tr.failed td { background: color-mix(in srgb, var(--fail) 12%, transparent); }
+.statusrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.statusrow label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.statusrow input { position: absolute; opacity: 0; pointer-events: none; }
+.statusrow label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.statusrow label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+textarea.field { min-height: 76px; resize: vertical; }
+textarea.paste { min-height: 150px; font-family: var(--mono); font-size: 12px; }
+.evid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.evid figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.evid figcaption { font-size: 12px; color: var(--fg-3); display: flex; gap: 8px; justify-content: space-between; align-items: center; overflow-wrap: anywhere; }
+video, .evid img { width: 100%; max-height: 420px; background: #000000; border-radius: 6px; display: block; object-fit: contain; }
+.vidrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.msg { color: var(--fg-2); font-size: 13px; min-height: 1.4em; }
+.dfoot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.preview { background: var(--sunk); border-radius: 6px; padding: 12px 14px; font-size: 14px; }
+.preview ul { margin: 6px 0 0; padding-left: 18px; }
+
+@media (max-width: 640px) {
+  .summary { grid-template-columns: 1fr; gap: 16px; }
+  .panel { padding: 16px; }
+  .rolebar { width: 90px; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  .filters .q { grid-column: 1 / -1; }
+  .two { grid-template-columns: 1fr; }
+  .sib { grid-template-columns: 76px 1fr; }
+  .sib .num { grid-column: 2; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>QA Agent Runs</h1>
+      <p class="sub" id="catalogLine">Manual test runs on web, Android and iOS</p>
+    </div>
+    <div class="acts">
+      <button class="btn" id="importBtn" type="button" hidden>Add test cases</button>
+      <button class="btn primary" id="newRunBtn" type="button" hidden>Start a run</button>
+    </div>
+  </header>
+
+  <div class="runbar">
+    <label class="lab">Platform
+      <select class="field" id="fPlat"><option value="">All platforms</option><option value="web">Web</option><option value="android">Android</option><option value="ios">iOS</option></select>
+    </label>
+    <label class="lab">Environment
+      <select class="field" id="fEnv"><option value="">All environments</option></select>
+    </label>
+    <label class="lab wide">Run
+      <select class="field" id="runSel" disabled><option>Loading runs…</option></select>
+    </label>
+  </div>
+
+  <form class="form" id="newRun" hidden>
+    <h3>Start a run</h3>
+    <label class="lab">Test suite <select class="field" id="nrSuite" required></select></label>
+    <label class="lab">Environment <input class="field" type="text" id="nrEnv" list="envList" maxlength="60" required placeholder="e.g. Test, UAT, Staging"></label>
+    <label class="lab">Run date <input class="field" type="date" id="nrDate" required></label>
+    <label class="lab">Label <input class="field" type="text" id="nrLabel" maxlength="80" placeholder="e.g. Regression, smoke"></label>
+    <fieldset class="full"><legend>Platforms (one run is created for each)</legend>
+      <div class="checks" id="nrPlats">
+        <label><input type="checkbox" value="web" id="nrPWeb"> Web</label>
+        <label><input type="checkbox" value="android" id="nrPAnd"> Android</label>
+        <label><input type="checkbox" value="ios" id="nrPIos"> iOS</label>
+      </div>
+    </fieldset>
+    <div class="full devs" id="nrDevs"></div>
+    <fieldset class="full"><legend id="nrGroupsLegend">Modules to include</legend>
+      <div class="checks" id="nrGroups"><span class="muted">Choose a test suite</span></div>
+    </fieldset>
+    <div class="acts full">
+      <button class="btn primary" type="submit" id="nrSave">Create run</button>
+      <button class="btn" type="button" id="nrCancel">Cancel</button>
+      <span class="msg" id="nrMsg" role="status"></span>
+    </div>
+  </form>
+  <datalist id="envList"></datalist>
+
+  <p class="note warn" id="platNote" hidden></p>
+  <p class="note" id="banner" hidden></p>
+
+  <section>
+    <h2 id="sumTitle">Selected run</h2>
+    <div class="panel" id="summary"><p class="muted">Loading runs…</p></div>
+  </section>
+
+  <section>
+    <h2>Daily runs</h2>
+    <div class="panel" id="trendPanel"><p class="muted">Loading runs…</p></div>
+  </section>
+
+  <section>
+    <h2>By module</h2>
+    <div class="panel tscroll" id="rolePanel"><p class="muted">Select a run to see its modules.</p></div>
+  </section>
+
+  <section>
+    <h2>Test cases</h2>
+    <div class="filters">
+      <label class="lab q">Search <input class="field" type="search" id="fq" placeholder="ID, scenario or defect"></label>
+      <label class="lab">Module <select class="field" id="fRole"><option value="">All modules</option></select></label>
+      <label class="lab">Result <select class="field" id="fStatus">
+        <option value="">All results</option><option value="pass">Passed</option><option value="fail">Failed</option>
+        <option value="blocked">Blocked</option><option value="notrun">Not run</option><option value="evidence">Has evidence</option>
+      </select></label>
+    </div>
+    <div class="panel tscroll" id="casePanel"><p class="muted">Select a run to see its test cases.</p></div>
+  </section>
+</div>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="dhead">
+    <div><span class="mono muted" id="dId"></span><h3 id="dTitle"></h3></div>
+    <button class="btn" id="dClose" type="button">Close</button>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</dialog>
+
+<dialog id="impDlg" aria-labelledby="impTitle">
+  <div class="dhead">
+    <div><span class="mono muted">Test suite</span><h3 id="impTitle">Add test cases</h3></div>
+    <button class="btn" id="impClose" type="button">Close</button>
+  </div>
+  <div class="dbody">
+    <p class="muted">Upload an Excel or CSV sheet, or copy the rows in Excel and paste them below. The sheet needs a header row with a Test Case ID column and a Scenario or Test Step column. Priority, Preconditions, Test Data, Step and Expected Result columns are read when present, and rows without an ID are added as more steps of the case above. Each sheet becomes a module.</p>
+    <div class="two">
+      <label class="lab">Suite name <input class="field" type="text" id="impName" maxlength="120" list="suiteList" placeholder="e.g. Najm DA web portal"></label>
+      <fieldset><legend>Platforms this suite runs on</legend>
+        <div class="checks">
+          <label><input type="checkbox" value="web" id="impPWeb"> Web</label>
+          <label><input type="checkbox" value="android" id="impPAnd"> Android</label>
+          <label><input type="checkbox" value="ios" id="impPIos"> iOS</label>
+        </div>
+      </fieldset>
+    </div>
+    <datalist id="suiteList"></datalist>
+    <div>
+      <input type="file" id="impFile" accept=".xlsx,.csv,.tsv,.txt,.json" hidden>
+      <div class="acts"><button class="btn" type="button" id="impPick">Choose a file</button><span class="muted" id="impFileName">.xlsx, .csv, .tsv or .json</span></div>
+    </div>
+    <label class="lab">Or paste rows from Excel, header row included
+      <textarea class="field paste" id="impPaste" placeholder="Test Case ID	Scenario	Priority	Preconditions	Test Step	Expected Result"></textarea>
+    </label>
+    <div class="preview" id="impPreview" hidden></div>
+    <div class="checks" id="impReplaceRow" hidden><label><input type="checkbox" id="impReplace"> Replace the test cases in the existing suite with this name</label></div>
+    <div class="dfoot"><span class="msg" id="impMsg" role="status"></span><button class="btn primary" type="button" id="impSave" disabled>Save test cases</button></div>
+  </div>
+</dialog>
+<div id="tip" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  var MAX_FILE = 20 * 1024 * 1024, MAX_FILES = 6;
+  var STATUS = {
+    pass: { label: "Passed", icon: "✓" },
+    fail: { label: "Failed", icon: "✕" },
+    blocked: { label: "Blocked", icon: "!" },
+    notrun: { label: "Not run", icon: "–" }
+  };
+  var ORDER = ["pass", "fail", "blocked", "notrun"];
+  var PLAT = {
+    web: { label: "Web", dev: "Browser and OS", ph: "e.g. Chrome 131 on Windows 11",
+      note: "Run in the browser named on this run. Record the screen with Win+Alt+R (Xbox Game Bar) or the Snipping Tool, or attach a screenshot of each failed step." },
+    android: { label: "Android", dev: "Device and Android version", ph: "e.g. Samsung A54, Android 14",
+      note: "Test on a physical Android phone: some apps, the Najm DA HHD app among them, block emulators with a Security Alert. Record with the phone's built-in screen recorder and attach the video." },
+    ios: { label: "iOS", dev: "Device and iOS version", ph: "e.g. iPhone 15, iOS 18.1",
+      note: "Test on a physical iPhone or iPad. Record with Screen Recording in Control Center and attach the video, or paste a link to it if it is over 20 MB." }
+  };
+  var DEFAULT_ENVS = ["Test", "UAT", "Staging", "Production"];
+
+  var suites = [], suitesState = "loading";
+  var runs = [], runsState = "loading", selId = null;
+  var cache = {};            // suiteId -> { state, groups: [{name, cases}] }
+  var activeSub = null, activeSuite = null;
+  var db = null, user = null, assets = null, myId = null, canWrite = false;
+  var names = {};
+
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs) {
+    var e = document.createElement(tag), k;
+    if (attrs) for (k in attrs) {
+      var v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+      else if (k === "value" || k === "checked" || k === "disabled" || k === "hidden" || k === "selected") e[k] = v;
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var kid = arguments[i];
+      if (kid == null || kid === false) continue;
+      if (Array.isArray(kid)) kid.forEach(function (x) { if (x != null && x !== false) e.append(x.nodeType ? x : document.createTextNode(String(x))); });
+      else e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    }
+    return e;
+  }
+  function arr(x) { return Array.isArray(x) ? x : (x == null ? [] : [x]); }
+  function str(x) { return typeof x === "string" ? x : (typeof x === "number" ? String(x) : ""); }
+  function platLabel(p) { return PLAT[p] ? PLAT[p].label : "Platform not set"; }
+  function platTag(p) { return h("span", { class: "plat", text: platLabel(p) }); }
+  function pill(st) {
+    var s = STATUS[st] || STATUS.notrun;
+    return h("span", { class: "pill" }, h("i", { class: "ic " + st, "aria-hidden": "true", text: s.icon }), s.label);
+  }
+  function fmtDate(d, long) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || "");
+    if (!m) return "Undated";
+    var dt = new Date(+m[1], +m[2] - 1, +m[3]);
+    return dt.toLocaleDateString(undefined, long ? { weekday: "short", day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" });
+  }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "suite"; }
+  function suiteById(id) { for (var i = 0; i < suites.length; i++) if (suites[i].id === id) return suites[i]; return null; }
+  function runName(r) { return fmtDate(r.date, true) + " · " + platLabel(r.platform) + (r.env ? " · " + r.env : "") + (r.label ? " · " + r.label : ""); }
+  function currentRun() { for (var i = 0; i < runs.length; i++) if (runs[i].id === selId) return runs[i]; return null; }
+  function resultOf(run, id) { var r = run && run.results && run.results[id]; return (r && typeof r === "object") ? r : {}; }
+  function statusOf(run, id) { var s = resultOf(run, id).status; return (s === "pass" || s === "fail" || s === "blocked") ? s : "notrun"; }
+  function tally(run, cases) {
+    var t = { pass: 0, fail: 0, blocked: 0, notrun: 0, total: cases.length };
+    cases.forEach(function (c) { t[statusOf(run, c.id)]++; });
+    return t;
+  }
+  function tallyStored(run) {
+    // For runs whose suite isn't loaded: count from stored results against the run's recorded case count.
+    var t = { pass: 0, fail: 0, blocked: 0, notrun: 0, total: run.caseCount || 0 };
+    for (var k in run.results) { var s = statusOf(run, k); if (s !== "notrun") t[s]++; }
+    t.total = Math.max(t.total, t.pass + t.fail + t.blocked);
+    t.notrun = t.total - t.pass - t.fail - t.blocked;
+    return t;
+  }
+  function stack(t, cls) {
+    var bar = h("div", { class: "stack " + (cls || ""), role: "img", "aria-label": t.pass + " passed, " + t.fail + " failed, " + t.blocked + " blocked, " + t.notrun + " not run" });
+    ORDER.forEach(function (k) { if (t[k]) { var i = h("i", { class: "seg-" + k }); i.style.flex = t[k] + " 0 0"; bar.append(i); } });
+    return bar;
+  }
+  function safeLink(u) { try { var x = new URL(String(u)); return x.protocol === "https:" ? x.href : null; } catch (e) { return null; } }
+  function goodId(id) { return typeof id === "string" && /^[A-Za-z0-9]{32}$/.test(id); }
+  function filesOf(r) { return arr(r.files).filter(function (f) { return f && goodId(f.id); }); }
+  function hasEvidence(r) { return filesOf(r).length > 0 || !!safeLink(r.link); }
+
+  /* ---------- the run's test cases ---------- */
+  function runCases(run) {
+    if (!run) return [];
+    var c = cache[run.suite];
+    if (!c || c.state !== "ready") return null;
+    var only = arr(run.groups).length ? run.groups : null, ids = arr(run.caseIds).length ? run.caseIds : null, out = [];
+    c.groups.forEach(function (g) {
+      if (only && only.indexOf(g.name) < 0) return;
+      g.cases.forEach(function (x) {
+        if (ids && ids.indexOf(x.id) < 0) return;
+        if (x.platforms.length && run.platform && x.platforms.indexOf(run.platform) < 0) return;
+        out.push(x);
+      });
+    });
+    return out;
+  }
+  function normCase(c, group) {
+    return { id: str(c.id).trim(), group: group, scenario: str(c.scenario), priority: str(c.priority), source: c.source === "manual" ? "manual" : "",
+      pre: arr(c.pre).map(str), data: arr(c.data).map(str), platforms: arr(c.platforms).filter(function (p) { return PLAT[p]; }),
+      steps: arr(c.steps).map(function (s) { return { s: str(s && s.s), e: str(s && s.e) }; }) };
+  }
+  function watchSuite(sid) {
+    if (!db || !sid || activeSuite === sid) return;
+    if (activeSub) { try { activeSub(); } catch (e) {} activeSub = null; }
+    activeSuite = sid;
+    if (!cache[sid]) cache[sid] = { state: "loading", groups: [] };
+    var timer = setTimeout(function () { if (cache[sid].state === "loading") { cache[sid].state = "error"; renderAll(); } }, 10000);
+    activeSub = db.collection("groups").where("suite", "==", sid).onSnapshot(function (snap) {
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      var gs = snap.docs.map(function (d) { var x = d.data() || {}; return { order: +x.order || 0, name: str(x.name) || "Test cases", cases: arr(x.cases) }; });
+      gs.sort(function (a, b) { return a.order - b.order; });
+      cache[sid] = { state: "ready", groups: gs.map(function (g) { return { name: g.name, cases: g.cases.map(function (c) { return normCase(c, g.name); }).filter(function (c) { return c.id; }) }; }) };
+      renderAll();
+    }, function () { clearTimeout(timer); cache[sid].state = "error"; renderAll(); });
+  }
+
+  /* ---------- rendering ---------- */
+  function filteredRuns() {
+    var fp = $("fPlat").value, fe = $("fEnv").value;
+    return runs.filter(function (r) { return (!fp || r.platform === fp) && (!fe || r.env === fe); });
+  }
+  function renderFilters() {
+    var envs = {}, sel = $("fEnv"), cur = sel.value;
+    runs.forEach(function (r) { if (r.env) envs[r.env] = 1; });
+    var list = Object.keys(envs).sort();
+    sel.replaceChildren(h("option", { value: "", text: "All environments" }));
+    list.forEach(function (e) { sel.append(h("option", { value: e, text: e, selected: e === cur })); });
+    if (cur && list.indexOf(cur) < 0) sel.value = "";
+    var dl = $("envList"); dl.replaceChildren();
+    DEFAULT_ENVS.concat(list).filter(function (v, i, a) { return a.indexOf(v) === i; }).forEach(function (e) { dl.append(h("option", { value: e })); });
+    var sl = $("suiteList"); sl.replaceChildren();
+    suites.forEach(function (s) { sl.append(h("option", { value: s.name })); });
+  }
+  function renderRunPicker() {
+    var sel = $("runSel"), list = filteredRuns();
+    sel.replaceChildren();
+    if (!list.length) {
+      sel.append(h("option", { text: runsState === "loading" ? "Loading runs…" : runs.length ? "No runs match these filters" : "No runs yet" }));
+      sel.disabled = true;
+    } else {
+      list.forEach(function (r) { sel.append(h("option", { value: r.id, selected: r.id === selId, text: runName(r) })); });
+      sel.disabled = false;
+    }
+    $("newRunBtn").hidden = !(db && canWrite);
+    $("importBtn").hidden = !(db && canWrite);
+  }
+  function suiteLine() {
+    var n = suites.reduce(function (a, s) { return a + (s.cases || 0); }, 0);
+    $("catalogLine").textContent = suites.length
+      ? suites.length + (suites.length === 1 ? " test suite" : " test suites") + " · " + n + " test cases · manual runs on web, Android and iOS"
+      : "Manual test runs on web, Android and iOS";
+  }
+
+  function renderSummary() {
+    var box = $("summary"), run = currentRun();
+    $("sumTitle").textContent = run ? "Selected run · " + runName(run) : "Selected run";
+    var note = $("platNote");
+    note.hidden = !run || !PLAT[run.platform];
+    if (run && PLAT[run.platform]) note.textContent = PLAT[run.platform].note;
+    if (!run) {
+      var text = runsState === "loading" ? "Loading runs…"
+        : runsState === "unreachable" ? "Saved runs can't be reached yet. They will appear here once the connection answers."
+        : runsState === "nodb" ? "Runs are available to signed-in team members."
+        : runs.length ? "No run matches the platform and environment filters."
+        : !suites.length ? (canWrite ? "No test cases yet. Use Add test cases to upload an Excel or CSV sheet, or hand the cases to the QA agent in Claude Code. Then start a run for the environment and platforms you want to test." : "No test cases have been added yet.")
+        : (canWrite ? "No runs yet. Use Start a run, pick the suite, environment and platforms, then open each test case to record its result and attach evidence." : "Results will appear here once a tester starts a run.");
+      box.replaceChildren(h("p", { class: "empty", text: text }));
+      return;
+    }
+    var cases = runCases(run), t = cases ? tally(run, cases) : tallyStored(run), done = t.total - t.notrun;
+    var hero = h("div", null,
+      h("div", { class: "hero num" }, String(t.pass), h("small", null, " of " + t.total + " passed")),
+      h("p", { class: "muted num", text: done + " executed, " + t.notrun + " still to run" }));
+    var legend = h("div", { class: "legend num" });
+    ORDER.forEach(function (k) { legend.append(h("span", { class: "pill" }, h("i", { class: "ic " + k, "aria-hidden": "true", text: STATUS[k].icon }), STATUS[k].label + " ", h("b", { text: String(t[k]) }))); });
+    var s = suiteById(run.suite);
+    var meta = h("div", { class: "meta" },
+      h("span", null, "Suite ", h("b", { text: (s && s.name) || run.suiteName || "Removed suite" })),
+      h("span", null, "Environment ", h("b", { text: run.env || "not recorded" })),
+      h("span", null, "Platform ", h("b", { text: platLabel(run.platform) })),
+      h("span", null, "Build ", h("b", { text: run.build || "not recorded" })),
+      h("span", null, (PLAT[run.platform] ? PLAT[run.platform].dev : "Device") + " ", h("b", { text: run.device || "not recorded" })),
+      arr(run.groups).length ? h("span", null, "Modules ", h("b", { text: run.groups.length + " selected" })) : null);
+    var grid = h("div", { class: "summary" }, hero, h("div", null, stack(t), legend, meta));
+    var kids = [grid];
+    if (cases === null) kids.push(h("p", { class: "muted", text: cache[run.suite] && cache[run.suite].state === "error" ? "This run's test cases couldn't be loaded. Reload the page to try again." : "Loading this run's test cases…" }));
+    var sibs = run.batch ? runs.filter(function (r) { return r.batch === run.batch; }) : [];
+    if (sibs.length > 1) {
+      var wrap = h("div", { class: "siblings" }, h("h2", { text: "Same cycle on other platforms" }));
+      sibs.sort(function (a, b) { return ["web", "android", "ios"].indexOf(a.platform) - ["web", "android", "ios"].indexOf(b.platform); });
+      sibs.forEach(function (r) {
+        var rc = r.suite === run.suite ? runCases(r) : null, tt = rc ? tally(r, rc) : tallyStored(r);
+        wrap.append(h("button", { class: "sib", type: "button", "aria-current": r.id === run.id ? "true" : "false",
+          "aria-label": platLabel(r.platform) + ": " + tt.pass + " of " + tt.total + " passed",
+          onclick: function () { selectRun(r.id); } },
+          h("span", null, platTag(r.platform)), stack(tt), h("span", { class: "num muted", text: tt.pass + "/" + tt.total + " passed" })));
+      });
+      kids.push(wrap);
+    }
+    box.replaceChildren.apply(box, kids);
+  }
+
+  function renderTrend() {
+    var box = $("trendPanel"), list = filteredRuns();
+    if (!list.length) {
+      box.replaceChildren(h("p", { class: "empty", text: runsState === "loading" ? "Loading runs…" : "Each run adds one column here, so you can compare days and platforms at a glance." }));
+      return;
+    }
+    list = list.slice(0, 40).reverse();
+    var tallies = list.map(function (r) { var rc = runCases(r); return rc ? tally(r, rc) : tallyStored(r); });
+    var total = Math.max.apply(null, tallies.map(function (t) { return t.total; }).concat([1]));
+    var row = h("div", { class: "trend" }, h("div", { class: "yaxis num", "aria-hidden": "true" }, h("span", { text: total + " cases" }), h("span", { text: "0" })));
+    list.forEach(function (r, i) {
+      var t = tallies[i], bar = h("div", { class: "bar" });
+      ["pass", "fail", "blocked"].forEach(function (k) { if (t[k]) { var el = h("i", { class: "seg-" + k }); el.style.height = (t[k] / total * 100) + "%"; bar.append(el); } });
+      var tipText = runName(r) + (r.device ? "\n" + r.device : "") + "\nPassed " + t.pass + "\nFailed " + t.fail + "\nBlocked " + t.blocked + "\nNot run " + t.notrun;
+      row.append(h("button", { class: "col", type: "button", "aria-pressed": r.id === selId ? "true" : "false", "aria-label": tipText.replace(/\n/g, ", "),
+        onclick: function () { selectRun(r.id); },
+        onpointerenter: function (e) { showTip(e.currentTarget, tipText); }, onpointerleave: hideTip,
+        onfocus: function (e) { showTip(e.currentTarget, tipText); }, onblur: hideTip },
+        bar, h("span", { class: "num", text: fmtDate(r.date) }), h("span", { class: "p", text: platLabel(r.platform) })));
+    });
+    box.replaceChildren(h("div", { class: "trend-scroll" }, row), h("div", { class: "legend" }, pill("pass"), pill("fail"), pill("blocked"), pill("notrun")));
+    var sc = box.querySelector(".trend-scroll"); sc.scrollLeft = sc.scrollWidth;
+  }
+  function showTip(el, text) {
+    var tip = $("tip"), b = el.getBoundingClientRect();
+    tip.textContent = text; tip.hidden = false;
+    var w = tip.offsetWidth, ht = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + "px";
+    tip.style.top = Math.max(8, b.top - ht - 8) + "px";
+  }
+  function hideTip() { $("tip").hidden = true; }
+
+  function groupsOf(cases) { var g = []; cases.forEach(function (c) { if (g.indexOf(c.group) < 0) g.push(c.group); }); return g; }
+  function renderRoles() {
+    var box = $("rolePanel"), run = currentRun(), cases = runCases(run);
+    var fr = $("fRole"), cur = fr.value;
+    if (!run || !cases) {
+      box.replaceChildren(h("p", { class: "empty", text: !run ? "Select a run to see its modules." : "Loading this run's test cases…" }));
+      fr.replaceChildren(h("option", { value: "", text: "All modules" }));
+      return;
+    }
+    var gs = groupsOf(cases);
+    fr.replaceChildren(h("option", { value: "", text: "All modules" }));
+    gs.forEach(function (g) { fr.append(h("option", { value: g, text: g, selected: g === cur })); });
+    if (cur && gs.indexOf(cur) < 0) fr.value = "";
+    var body = h("tbody");
+    gs.forEach(function (g) {
+      var t = tally(run, cases.filter(function (c) { return c.group === g; }));
+      body.append(h("tr", null,
+        h("td", null, h("button", { class: "linkbtn", type: "button", text: g, onclick: function () { fr.value = g; renderCases(); $("casePanel").scrollIntoView({ block: "start" }); } })),
+        h("td", { class: "r num", text: String(t.total) }), h("td", null, stack(t, "rolebar")),
+        h("td", { class: "r num", text: String(t.pass) }), h("td", { class: "r num", text: String(t.fail) }),
+        h("td", { class: "r num", text: String(t.blocked) }), h("td", { class: "r num", text: String(t.notrun) })));
+    });
+    box.replaceChildren(gs.length ? h("table", null, h("thead", null, h("tr", null,
+      h("th", { text: "Module" }), h("th", { class: "r", text: "Cases" }), h("th", { text: "Progress" }),
+      h("th", { class: "r", text: "Passed" }), h("th", { class: "r", text: "Failed" }), h("th", { class: "r", text: "Blocked" }), h("th", { class: "r", text: "Not run" }))), body)
+      : h("p", { class: "empty", text: "This run has no test cases for " + platLabel(run.platform) + "." }));
+  }
+
+  function renderCases() {
+    var box = $("casePanel"), run = currentRun(), cases = runCases(run);
+    if (!run || !cases) { box.replaceChildren(h("p", { class: "empty", text: !run ? "Select a run to see its test cases." : "Loading this run's test cases…" })); return; }
+    var q = $("fq").value.trim().toLowerCase(), fr = $("fRole").value, fs = $("fStatus").value;
+    var rows = cases.filter(function (c) {
+      var r = resultOf(run, c.id);
+      if (fr && c.group !== fr) return false;
+      if (q && (c.id + " " + c.scenario + " " + str(r.defect)).toLowerCase().indexOf(q) < 0) return false;
+      if (fs === "evidence") return hasEvidence(r);
+      if (fs && statusOf(run, c.id) !== fs) return false;
+      return true;
+    });
+    if (!rows.length) { box.replaceChildren(h("p", { class: "empty", text: cases.length ? "No test cases match these filters." : "This run has no test cases." })); return; }
+    var body = h("tbody"), ids = [];
+    rows.forEach(function (c) {
+      var r = resultOf(run, c.id), who = h("td", { class: "muted", text: "" }), n = filesOf(r).length;
+      if (typeof r.by === "string" && r.by) { who.dataset.uid = r.by; who.textContent = names[r.by] || "…"; ids.push(r.by); }
+      body.append(h("tr", { class: "click", onclick: function () { openCase(c); } },
+        h("td", { class: "mono" }, h("button", { class: "linkbtn mono", type: "button", text: c.id })),
+        h("td", { class: "scen" }, c.scenario, h("small", null, c.group, c.source === "manual" ? h("span", { class: "chip", text: "From user manual" }) : null)),
+        h("td", { text: c.priority }),
+        h("td", null, pill(statusOf(run, c.id))),
+        h("td", { class: "num", text: n ? n + (n === 1 ? " file" : " files") : (safeLink(r.link) ? "Link" : "") }),
+        h("td", { class: "mono", text: str(r.defect) }),
+        who));
+    });
+    box.replaceChildren(h("table", null, h("thead", null, h("tr", null,
+      h("th", { text: "ID" }), h("th", { text: "Scenario" }), h("th", { text: "Priority" }), h("th", { text: "Result" }), h("th", { text: "Evidence" }), h("th", { text: "Defect" }), h("th", { text: "Tested by" }))), body));
+    resolveNames(ids);
+  }
+  function resolveNames(ids) {
+    if (!user || !ids.length) { document.querySelectorAll("[data-uid]").forEach(function (el) { if (el.textContent === "…") el.textContent = "Team member"; }); return; }
+    user.profiles(ids).then(function (ps) {
+      for (var id in ps) names[id] = ps[id].isMe ? (ps[id].name || "You") : (ps[id].name || "Team member");
+      document.querySelectorAll("[data-uid]").forEach(function (el) { el.textContent = names[el.dataset.uid] || "Team member"; });
+    }).catch(function () {});
+  }
+  function selectRun(id) { selId = id; var r = currentRun(); if (r) watchSuite(r.suite); renderAll(); }
+  function renderAll() { renderFilters(); renderRunPicker(); suiteLine(); renderSummary(); renderTrend(); renderRoles(); renderCases(); }
+
+  /* ---------- case dialog ---------- */
+  function openCase(c) {
+    var run = currentRun(), cur = Object.assign({}, resultOf(run, c.id));
+    cur.files = filesOf(cur).slice();
+    $("dId").textContent = c.id + " · " + c.group + (c.priority ? " · " + c.priority : "") + (run ? " · " + platLabel(run.platform) + (run.env ? " · " + run.env : "") : "");
+    $("dTitle").textContent = c.scenario;
+    var body = $("dBody"); body.replaceChildren();
+    function bullets(title, list) {
+      var ul = h("ul");
+      list.forEach(function (p) { String(p).split("\n").forEach(function (line) { line = line.replace(/^[•\-\s]+/, "").trim(); if (line) ul.append(h("li", { text: line })); }); });
+      if (ul.children.length) body.append(h("div", null, h("h4", { text: title }), ul));
+    }
+    bullets("Preconditions", c.pre);
+    bullets("Test data", c.data);
+    var failAt = +cur.failStep || 0, tb = h("tbody");
+    c.steps.forEach(function (s, i) { tb.append(h("tr", { class: failAt === i + 1 ? "failed" : null }, h("td", { class: "num muted", text: String(i + 1) }), h("td", { text: s.s }), h("td", { text: s.e || "—" }))); });
+    body.append(h("div", null, h("h4", { text: "Steps" }), h("div", { class: "tscroll" }, h("table", { class: "steps" }, h("thead", null, h("tr", null, h("th", { text: "#" }), h("th", { text: "Step" }), h("th", { text: "Expected result" }))), tb))));
+
+    var msg = h("span", { class: "msg", role: "status" });
+    function say(t) { msg.textContent = t || ""; }
+    function ref() { return db.doc("runs/" + run.id); }
+    function writeErr(e) {
+      var code = e && e.code;
+      if (code === "invalid_argument" || code === "not_granted" || code === "revoked" || code === "permission_denied") return "You have view-only access to this tracker, so this wasn't saved.";
+      if (code === "quota_exceeded") return "The tracker's storage is full. Ask an editor to remove old runs.";
+      return "Couldn't save just now. Check your connection and try again.";
+    }
+    function savePatch(fields) { var p = {}; p[c.id] = fields; return ref().update({ results: p }); }
+
+    /* evidence */
+    var evBox = h("div");
+    function drawEvidence() {
+      evBox.replaceChildren();
+      var grid = h("div", { class: "evid" });
+      cur.files.forEach(function (f) {
+        var src = "/_blob/" + f.id, media;
+        if (/^image\//.test(str(f.type))) media = h("a", { href: src, target: "_blank", rel: "noopener" }, h("img", { src: src, alt: "Evidence: " + str(f.name), loading: "lazy" }));
+        else { media = h("video", { controls: true, preload: "metadata", playsinline: true, src: src }); media.addEventListener("error", function () { media.replaceWith(h("p", { class: "muted", text: "This recording can't be played here." })); }); }
+        grid.append(h("figure", null, media, h("figcaption", null, h("span", { text: str(f.name) || "Evidence" }),
+          canWrite && assets ? h("button", { class: "linkbtn", type: "button", text: "Remove", onclick: function () { removeFile(f.id); } }) : null)));
+      });
+      if (cur.files.length) evBox.append(grid);
+      var link = safeLink(cur.link);
+      if (link) evBox.append(h("p", null, h("a", { href: link, target: "_blank", rel: "noopener noreferrer", text: "Open linked evidence" })));
+      if (!cur.files.length && !link) evBox.append(h("p", { class: "muted", text: "No evidence attached for this run." }));
+      if (!canWrite) return;
+      var row = h("div", { class: "vidrow" });
+      if (assets) {
+        var input = h("input", { type: "file", accept: "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,image/png,image/jpeg,image/webp", multiple: true, id: "evFile", hidden: true,
+          onchange: function () { var fs = Array.prototype.slice.call(input.files); input.value = ""; uploadAll(fs); } });
+        row.append(input, h("button", { class: "btn", type: "button", text: "Attach recording or screenshots", disabled: cur.files.length >= MAX_FILES, onclick: function () { input.click(); } }),
+          h("span", { class: "muted", text: "MP4, WebM, MOV, PNG or JPG, up to 20 MB each, " + MAX_FILES + " files per test" }));
+      } else row.append(h("span", { class: "muted", text: "Uploading isn't available for your access level. Paste a link to the evidence below instead." }));
+      evBox.append(row);
+    }
+    function typeOf(f) {
+      var n = f.name.toLowerCase();
+      if (/\.mp4$/.test(n)) return "video/mp4"; if (/\.webm$/.test(n)) return "video/webm"; if (/\.mov$/.test(n)) return "video/quicktime";
+      if (/\.png$/.test(n)) return "image/png"; if (/\.jpe?g$/.test(n)) return "image/jpeg"; if (/\.webp$/.test(n)) return "image/webp";
+      return f.type;
+    }
+    function uploadAll(list) {
+      list = list.slice(0, MAX_FILES - cur.files.length);
+      var next = function () {
+        var f = list.shift();
+        if (!f) return;
+        var type = typeOf(f);
+        if (!/^(video\/(mp4|webm|quicktime)|image\/(png|jpeg|webp))$/.test(type)) { say(f.name + ": only MP4, WebM, MOV, PNG or JPG files can be attached."); return next(); }
+        if (f.size > MAX_FILE) { say(f.name + " is " + (f.size / 1048576).toFixed(1) + " MB and the limit is 20 MB. Trim or compress it, or paste a link to it instead."); return next(); }
+        say("Uploading " + f.name + "…");
+        return assets.upload(f, { type: type }).then(function (res) {
+          var files = cur.files.concat([{ id: res.id, name: f.name.slice(0, 120), type: type }]);
+          return savePatch({ files: files, by: myId, at: new Date().toISOString() }).then(function () { cur.files = files; drawEvidence(); say("Attached " + f.name + "."); });
+        }).catch(function (e) {
+          var code = e && e.code;
+          say(code === "too_large" ? f.name + " is over the 20 MB limit. Paste a link instead."
+            : code === "unsupported_type" ? f.name + ": this file type can't be uploaded."
+            : code === "quota_or_state" ? "The tracker's file storage is full. Ask an editor to remove old evidence, or paste a link instead."
+            : code === "rate_limited" ? "Too many uploads at once. Wait a moment and try again."
+            : (code === "invalid_argument" || code === "not_granted") ? writeErr(e)
+            : "The upload of " + f.name + " didn't finish. Check your connection and try again.");
+        }).then(next);
+      };
+      next();
+    }
+    function removeFile(id) {
+      var files = cur.files.filter(function (f) { return f.id !== id; });
+      say("Removing…");
+      savePatch({ files: files }).then(function () {
+        cur.files = files; if (assets) assets.delete(id).catch(function () {});
+        drawEvidence(); say("Removed.");
+      }).catch(function (e) { say(writeErr(e)); });
+    }
+
+    if (!run) {
+      body.append(h("p", { class: "note", text: canWrite ? "Start a run to record a result and attach evidence for this test case." : "No run is selected, so there is no result to show yet." }));
+      $("dlg").showModal(); return;
+    }
+    drawEvidence();
+    body.append(h("div", null, h("h4", { text: "Evidence · " + runName(run) }), evBox));
+
+    if (canWrite) {
+      var st = statusOf({ results: (function () { var o = {}; o[c.id] = cur; return o; })() }, c.id);
+      var srow = h("div", { class: "statusrow", role: "radiogroup", "aria-label": "Result" });
+      ORDER.forEach(function (k) { srow.append(h("label", null, h("input", { type: "radio", name: "st", value: k, checked: k === st }), h("i", { class: "ic " + k, "aria-hidden": "true", text: STATUS[k].icon }), STATUS[k].label)); });
+      var stepSel = h("select", { class: "field", id: "resStep" }, h("option", { value: "", text: "None" }));
+      c.steps.forEach(function (s, i) { stepSel.append(h("option", { value: String(i + 1), selected: failAt === i + 1, text: "Step " + (i + 1) + ": " + s.s.slice(0, 60) })); });
+      var defect = h("input", { class: "field", type: "text", id: "resDefect", maxlength: "60", placeholder: "e.g. NAJM-1234" }); defect.value = str(cur.defect);
+      var notes = h("textarea", { class: "field", id: "resNotes", maxlength: "2000", placeholder: "What happened, data used, anything unusual on the device or browser" }); notes.value = str(cur.notes);
+      var linkIn = h("input", { class: "field", type: "url", id: "resLink", placeholder: "https://… (SharePoint or OneDrive link, for files over 20 MB)" }); linkIn.value = safeLink(cur.link) || "";
+      var save = h("button", { class: "btn primary", type: "button", text: "Save result", onclick: function () {
+        var chosen = srow.querySelector("input:checked"), lv = linkIn.value.trim();
+        if (lv && !safeLink(lv)) return say("The evidence link must start with https://");
+        var status = chosen ? chosen.value : "notrun";
+        save.disabled = true; say("Saving…");
+        savePatch({ status: status, failStep: (status === "fail" || status === "blocked") && stepSel.value ? +stepSel.value : null,
+          defect: defect.value.trim() || null, notes: notes.value.trim(), link: lv ? safeLink(lv) : null, by: myId, at: new Date().toISOString() })
+          .then(function () { $("dlg").close(); }).catch(function (e) { say(writeErr(e)); }).then(function () { save.disabled = false; });
+      } });
+      body.append(h("div", null, h("h4", { text: "Result" }), srow),
+        h("div", { class: "two" }, h("label", { class: "lab" }, "Failed or blocked at", stepSel), h("label", { class: "lab" }, "Defect ID", defect)),
+        h("label", { class: "lab" }, "Notes", notes),
+        h("label", { class: "lab" }, "Evidence link (optional)", linkIn),
+        h("div", { class: "dfoot" }, msg, save));
+    } else {
+      body.append(h("div", null, h("h4", { text: "Result" }), pill(statusOf(run, c.id)),
+        failAt ? h("p", { class: "muted", text: "At step " + failAt }) : null,
+        cur.defect ? h("p", { class: "mono", text: "Defect " + str(cur.defect) }) : null,
+        cur.notes ? h("p", { text: String(cur.notes) }) : null));
+    }
+    $("dlg").showModal();
+  }
+  $("dClose").addEventListener("click", function () { $("dlg").close(); });
+  $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) $("dlg").close(); });
+
+  /* ---------- start a run ---------- */
+  var formGroups = [];
+  function platBoxes() { return Array.prototype.slice.call(document.querySelectorAll("#nrPlats input")); }
+  function drawDevices() {
+    var box = $("nrDevs"), keep = {};
+    box.querySelectorAll("input").forEach(function (i) { keep[i.dataset.p] = i.value; });
+    box.replaceChildren();
+    platBoxes().filter(function (b) { return b.checked; }).forEach(function (b) {
+      var p = b.value, last = runs.filter(function (r) { return r.platform === p; })[0];
+      var inp = h("input", { class: "field", type: "text", id: "nrDev-" + p, maxlength: "80", placeholder: PLAT[p].ph });
+      inp.dataset.p = p; inp.value = keep[p] != null ? keep[p] : (last ? last.device : "");
+      var build = h("input", { class: "field", type: "text", id: "nrBuild-" + p, maxlength: "80", placeholder: p === "web" ? "e.g. portal release 3.4.1" : "e.g. Test Env Build 12-Nov-2026" });
+      build.dataset.b = p; build.value = last ? last.build : "";
+      box.append(h("label", { class: "lab" }, platLabel(p) + " · " + PLAT[p].dev, inp), h("label", { class: "lab" }, platLabel(p) + " · build or version", build));
+    });
+  }
+  function loadFormGroups() {
+    var sid = $("nrSuite").value, box = $("nrGroups");
+    formGroups = [];
+    var s = suiteById(sid);
+    if (s) platBoxes().forEach(function (b) { b.checked = arr(s.platforms).indexOf(b.value) >= 0; });
+    drawDevices();
+    if (!sid) { box.replaceChildren(h("span", { class: "muted", text: "Choose a test suite" })); return; }
+    box.replaceChildren(h("span", { class: "muted", text: "Loading modules…" }));
+    db.collection("groups").where("suite", "==", sid).get().then(function (snap) {
+      if ($("nrSuite").value !== sid) return;
+      var gs = snap.docs.map(function (d) { var x = d.data() || {}; return { order: +x.order || 0, name: str(x.name), n: arr(x.cases).length }; }).sort(function (a, b) { return a.order - b.order; });
+      formGroups = gs;
+      box.replaceChildren();
+      gs.forEach(function (g, i) { box.append(h("label", null, h("input", { type: "checkbox", id: "nrG" + i, value: g.name, checked: true }), g.name + " (" + g.n + ")")); });
+      if (!gs.length) box.append(h("span", { class: "muted", text: "This suite has no test cases yet." }));
+    }).catch(function () { box.replaceChildren(h("span", { class: "muted", text: "Modules couldn't be loaded. All of them will be included." })); });
+  }
+  $("newRunBtn").addEventListener("click", function () {
+    var sel = $("nrSuite"), cur = sel.value || (currentRun() && currentRun().suite) || "";
+    sel.replaceChildren(h("option", { value: "", text: suites.length ? "Choose a suite" : "No suites yet: add test cases first" }));
+    suites.forEach(function (s) { sel.append(h("option", { value: s.id, selected: s.id === cur, text: s.name + " (" + (s.cases || 0) + ")" })); });
+    $("nrDate").value = today(); $("nrMsg").textContent = "";
+    if (!$("nrEnv").value && runs[0]) $("nrEnv").value = runs[0].env || "";
+    $("newRun").hidden = false; loadFormGroups(); sel.focus();
+  });
+  $("nrSuite").addEventListener("change", loadFormGroups);
+  $("nrPlats").addEventListener("change", drawDevices);
+  $("nrCancel").addEventListener("click", function () { $("newRun").hidden = true; });
+  $("newRun").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var sid = $("nrSuite").value, s = suiteById(sid), date = $("nrDate").value, env = $("nrEnv").value.trim().slice(0, 60);
+    var plats = platBoxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+    if (!s) return ($("nrMsg").textContent = "Choose a test suite.");
+    if (!env) return ($("nrMsg").textContent = "Enter the environment, for example Test or UAT.");
+    if (!plats.length) return ($("nrMsg").textContent = "Tick at least one platform.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !db) return;
+    var picked = Array.prototype.slice.call(document.querySelectorAll("#nrGroups input:checked")).map(function (i) { return i.value; });
+    if (formGroups.length && !picked.length) return ($("nrMsg").textContent = "Tick at least one module.");
+    var groups = formGroups.length && picked.length < formGroups.length ? picked : [];
+    var count = formGroups.filter(function (g) { return !groups.length || groups.indexOf(g.name) >= 0; }).reduce(function (a, g) { return a + g.n; }, 0);
+    var batch = Math.random().toString(36).slice(2, 12), first = null, i = 0;
+    $("nrSave").disabled = true; $("nrMsg").textContent = "Creating…";
+    var next = function () {
+      var p = plats[i++];
+      if (!p) return Promise.resolve();
+      var ref = db.collection("runs").doc(); if (!first) first = ref.id;
+      return ref.set({ date: date, label: $("nrLabel").value.trim().slice(0, 80), suite: sid, suiteName: s.name, env: env, platform: p,
+        build: ($("nrBuild-" + p) || {}).value ? $("nrBuild-" + p).value.trim().slice(0, 80) : "",
+        device: ($("nrDev-" + p) || {}).value ? $("nrDev-" + p).value.trim().slice(0, 80) : "",
+        groups: groups, caseCount: count, batch: batch, createdBy: myId, createdAt: new Date().toISOString(), results: {} }).then(next);
+    };
+    next().then(function () {
+      $("newRun").hidden = true; $("nrLabel").value = "";
+      $("fPlat").value = ""; $("fEnv").value = "";
+      selectRun(first);
+    }).catch(function (err) {
+      $("nrMsg").textContent = (err && (err.code === "invalid_argument" || err.code === "not_granted")) ? "You have view-only access, so a run can't be created." : "Couldn't create every run. Check the run list and try again.";
+    }).then(function () { $("nrSave").disabled = false; });
+  });
+
+  /* ---------- import test cases ---------- */
+  var parsed = null;
+  function cleanS(s) { return String(s == null ? "" : s).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").trim(); }
+  function linesOf(s) { return cleanS(s).split("\n").map(function (l) { return l.replace(/^\s*(?:[•\-*]|\d+[.)])\s*/, "").trim(); }).filter(Boolean); }
+  function mask(s) {
+    return s.split("\n").map(function (l) {
+      var m = /^(\s*[A-Za-z0-9._@-]{3,})\s*\/\s*(\S+)\s*$/.exec(l);
+      if (m && !/^https?:/i.test(l.trim())) return m[1] + " / ••••••";
+      return l.replace(/(password|pwd|pass)\s*[:=]\s*\S+/gi, "$1: ••••••");
+    }).join("\n");
+  }
+  function parseDelimited(text, d) {
+    var rows = [], row = [], cell = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"' && cell === "") q = true;
+      else if (ch === d) { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  var COLS = [
+    ["id", /^(test\s*case\s*(id|no\.?|#)|tc[\s_-]*(id|no\.?|#)?|case\s*id|id)$/i],
+    ["stepNo", /^step\s*(#|no\.?|number)$/i],
+    ["expected", /expected/i],
+    ["pre", /pre-?\s*conditions?|prerequisites?/i],
+    ["data", /test\s*data|^data$/i],
+    ["priority", /priority|severity/i],
+    ["platform", /platform/i],
+    ["group", /^(module|feature|role|user\s*role|section|group|area|component|screen)s?$/i],
+    ["step", /^(test\s*)?steps?(\s*(description|details))?$|^actions?$|procedure/i],
+    ["scenario", /scenario|title|summary|test\s*case(\s*(name|description))?$|^description$|objective/i]
+  ];
+  function mapHeader(row) {
+    var map = {};
+    row.forEach(function (hd, i) {
+      var t = cleanS(hd).replace(/\s+/g, " ");
+      if (!t) return;
+      for (var k = 0; k < COLS.length; k++) if (map[COLS[k][0]] == null && COLS[k][1].test(t)) { map[COLS[k][0]] = i; break; }
+    });
+    return map.id != null && (map.scenario != null || map.step != null) ? map : null;
+  }
+  function normPlats(s) {
+    var t = String(s || "").toLowerCase(), out = [];
+    if (/web|browser|portal|desktop/.test(t)) out.push("web");
+    if (/android|mobile|hhd|both/.test(t)) out.push("android");
+    if (/ios|iphone|ipad|mobile|both/.test(t)) out.push("ios");
+    return out;
+  }
+  function splitNum(s) {
+    var t = cleanS(s);
+    if (!t) return [];
+    if (/^\s*\d+[.)]\s+/.test(t)) return t.split(/\n\s*(?=\d+[.)]\s+)/).map(function (x) { return x.replace(/^\s*\d+[.)]\s*/, "").trim(); }).filter(Boolean);
+    return [t];
+  }
+  function casesFromRows(rows, sheet) {
+    var hd = null;
+    for (var r0 = 0; r0 < Math.min(rows.length, 15); r0++) { var m0 = mapHeader(rows[r0] || []); if (m0) { hd = { at: r0, map: m0 }; break; } }
+    if (!hd) return null;
+    var m = hd.map, get = function (row, k) { return m[k] == null ? "" : cleanS(row[m[k]]); };
+    var groups = [], byName = {}, cur = null;
+    for (var r = hd.at + 1; r < rows.length; r++) {
+      var row = rows[r] || [];
+      if (!row.some(function (c) { return cleanS(c); })) continue;
+      var id = get(row, "id");
+      if (id) {
+        var g = get(row, "group") || sheet;
+        cur = { id: id, scenario: get(row, "scenario").replace(/\s+/g, " "), priority: get(row, "priority"), pre: [], data: [], steps: [], platforms: normPlats(get(row, "platform")) };
+        if (!byName[g]) { byName[g] = { name: g, cases: [] }; groups.push(byName[g]); }
+        byName[g].cases.push(cur);
+      } else if (!cur) continue;
+      var pre = get(row, "pre"), data = get(row, "data");
+      if (pre) cur.pre = cur.pre.concat(linesOf(pre));
+      if (data) cur.data = cur.data.concat(mask(data).split("\n").map(function (x) { return x.trim(); }).filter(Boolean));
+      var ss = splitNum(get(row, "step")), es = splitNum(get(row, "expected"));
+      if (ss.length > 1 && es.length === ss.length) ss.forEach(function (s, i) { cur.steps.push({ s: s, e: es[i] }); });
+      else if (ss.length) ss.forEach(function (s, i) { cur.steps.push({ s: s, e: i === ss.length - 1 ? es.join("\n") : "" }); });
+      else if (es.length && cur.steps.length) { var last = cur.steps[cur.steps.length - 1]; last.e = [last.e, es.join("\n")].filter(Boolean).join("\n"); }
+    }
+    return groups;
+  }
+  function fromJson(data) {
+    var list = Array.isArray(data) ? data : (data && data.groups) || [];
+    return list.map(function (g) {
+      return { name: str(g.name || g.group || g.role) || "Test cases", cases: arr(g.cases).map(function (c) {
+        return { id: str(c.id).trim(), scenario: cleanS(c.scenario || c.title), priority: cleanS(c.priority), pre: arr(c.pre).map(linesOf).reduce(function (a, b) { return a.concat(b); }, []),
+          data: arr(c.data).map(function (x) { return mask(str(x)); }), platforms: arr(c.platforms).filter(function (p) { return PLAT[p]; }),
+          steps: arr(c.steps).map(function (s) { return typeof s === "string" ? { s: s, e: "" } : { s: cleanS(s.s || s.step), e: cleanS(s.e || s.expected) }; }), source: c.source === "manual" ? "manual" : undefined };
+      }) };
+    });
+  }
+  // .xlsx in the browser: read the zip's central directory, inflate with DecompressionStream.
+  function inflate(bytes) {
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function readXlsx(buf) {
+    var u8 = new Uint8Array(buf), dv = new DataView(buf), eocd = -1, dec = new TextDecoder("utf-8");
+    for (var i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) return Promise.reject(new Error("This file isn't a valid .xlsx workbook."));
+    var count = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), files = {};
+    for (var n = 0; n < count; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
+      var name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+      var start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      files[name] = { method: method, data: u8.subarray(start, start + csize) };
+      p += 46 + nl + el + cl;
+    }
+    function text(name) {
+      var f = files[name];
+      if (!f) return Promise.resolve(null);
+      return (f.method === 0 ? Promise.resolve(f.data) : inflate(f.data)).then(function (b) { return dec.decode(b); });
+    }
+    function decode(s) {
+      return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, function (m, e) {
+        var k = e.toLowerCase();
+        return k === "amp" ? "&" : k === "lt" ? "<" : k === "gt" ? ">" : k === "quot" ? '"' : k === "apos" ? "'" : k[1] === "x" ? String.fromCodePoint(parseInt(k.slice(2), 16)) : String.fromCodePoint(parseInt(k.slice(1), 10));
+      });
+    }
+    function textOf(x) { var out = "", re = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, m; while ((m = re.exec(x))) out += decode(m[1]); return out; }
+    function col(ref) { var L = /^[A-Z]+/.exec(ref)[0], v = 0; for (var j = 0; j < L.length; j++) v = v * 26 + L.charCodeAt(j) - 64; return v - 1; }
+    return Promise.all([text("xl/sharedStrings.xml"), text("xl/workbook.xml"), text("xl/_rels/workbook.xml.rels")]).then(function (t) {
+      var shared = [], m, re = /<si>([\s\S]*?)<\/si>/g;
+      if (t[0]) while ((m = re.exec(t[0]))) shared.push(textOf(m[1]));
+      var rel = {}; (t[2] || "").replace(/<Relationship\b[^>]*>/g, function (tag) { var a = /Id="([^"]+)"/.exec(tag), b = /Target="([^"]+)"/.exec(tag); if (a && b) rel[a[1]] = b[1].replace(/^\/?xl\//, "").replace(/^\//, ""); return tag; });
+      var sheets = []; (t[1] || "").replace(/<sheet\b[^>]*>/g, function (tag) { var a = /name="([^"]+)"/.exec(tag), b = /r:id="([^"]+)"/.exec(tag); if (a && b && rel[b[1]]) sheets.push({ name: decode(a[1]).trim(), path: "xl/" + rel[b[1]] }); return tag; });
+      return Promise.all(sheets.map(function (s) {
+        return text(s.path).then(function (xml) {
+          var rows = [], rm, rowRe = /<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g;
+          while ((rm = rowRe.exec(xml || ""))) {
+            var rn = /\br="(\d+)"/.exec(rm[0]), ri = rn ? +rn[1] - 1 : rows.length, row = [], cm, cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+            while ((cm = cellRe.exec(rm[1] || ""))) {
+              var at = cm[1], inner = cm[2] || "", rf = /\br="([A-Z]+\d+)"/.exec(at), ix = rf ? col(rf[1]) : row.length, ty = (/\bt="([^"]+)"/.exec(at) || [])[1], v = /<v>([\s\S]*?)<\/v>/.exec(inner);
+              row[ix] = ty === "s" && v ? (shared[+v[1]] || "") : ty === "inlineStr" ? textOf(inner) : v ? decode(v[1]) : "";
+            }
+            for (var j = 0; j < row.length; j++) if (row[j] == null) row[j] = "";
+            rows[ri] = row;
+          }
+          for (var k = 0; k < rows.length; k++) if (!rows[k]) rows[k] = [];
+          return { name: s.name, rows: rows };
+        });
+      }));
+    });
+  }
+  function finishParse(groups, skipped, source) {
+    var seen = {}, warn = [], merged = [], idx = {};
+    groups.forEach(function (g) { if (!g.cases.length) return; if (!idx[g.name]) { idx[g.name] = { name: g.name, cases: [] }; merged.push(idx[g.name]); } idx[g.name].cases = idx[g.name].cases.concat(g.cases); });
+    merged.forEach(function (g) { g.cases.forEach(function (c) {
+      var id = c.id, n = 2; while (seen[id]) id = c.id + "-" + n++;
+      if (id !== c.id) { warn.push("Duplicate ID " + c.id + " renamed to " + id); c.id = id; }
+      seen[id] = 1;
+      if (!c.steps.length) warn.push(c.id + " has no steps");
+      if (!c.platforms || !c.platforms.length) delete c.platforms; if (!c.data || !c.data.length) delete c.data; if (!c.priority) delete c.priority; if (!c.source) delete c.source;
+    }); });
+    parsed = { groups: merged, source: source };
+    var total = merged.reduce(function (a, g) { return a + g.cases.length; }, 0), pv = $("impPreview");
+    pv.hidden = false;
+    if (!total) { pv.replaceChildren(h("p", { text: "No test cases were found. Check that the header row has a Test Case ID column and a Scenario or Test Step column." })); parsed = null; }
+    else {
+      var ul = h("ul"); merged.forEach(function (g) { ul.append(h("li", { text: g.name + ": " + g.cases.length })); });
+      pv.replaceChildren(h("p", null, h("b", { text: total + " test cases in " + merged.length + (merged.length === 1 ? " module" : " modules") })), ul,
+        skipped.length ? h("p", { class: "muted", text: "Skipped sheets without a test case header: " + skipped.join(", ") }) : null,
+        warn.length ? h("p", { class: "muted", text: warn.slice(0, 6).join(". ") + (warn.length > 6 ? ". " + (warn.length - 6) + " more." : ".") }) : null,
+        h("p", { class: "muted", text: "Passwords in Test Data are hidden before saving, because everyone who can open this tracker can read it." }));
+    }
+    updateImp();
+  }
+  function updateImp() {
+    var name = $("impName").value.trim(), exists = !!(name && suiteById(slug(name)));
+    $("impReplaceRow").hidden = !exists;
+    var plats = ["impPWeb", "impPAnd", "impPIos"].some(function (id) { return $(id).checked; });
+    $("impSave").disabled = !(parsed && name && plats && (!exists || $("impReplace").checked));
+    $("impMsg").textContent = !parsed ? "" : !name ? "Name the suite." : !plats ? "Tick the platforms this suite runs on." : exists && !$("impReplace").checked ? "A suite with this name exists. Tick Replace to update it." : "";
+  }
+  $("importBtn").addEventListener("click", function () { parsed = null; $("impPreview").hidden = true; $("impMsg").textContent = ""; $("impReplace").checked = false; updateImp(); $("impDlg").showModal(); });
+  $("impClose").addEventListener("click", function () { $("impDlg").close(); });
+  $("impPick").addEventListener("click", function () { $("impFile").click(); });
+  ["impName", "impPWeb", "impPAnd", "impPIos", "impReplace"].forEach(function (id) { $(id).addEventListener("input", updateImp); $(id).addEventListener("change", updateImp); });
+  $("impName").addEventListener("change", function () {
+    var s = suiteById(slug($("impName").value.trim()));
+    if (s) { $("impPWeb").checked = s.platforms.indexOf("web") >= 0; $("impPAnd").checked = s.platforms.indexOf("android") >= 0; $("impPIos").checked = s.platforms.indexOf("ios") >= 0; updateImp(); }
+  });
+  $("impFile").addEventListener("change", function () {
+    var f = $("impFile").files[0]; $("impFile").value = "";
+    if (!f) return;
+    $("impFileName").textContent = f.name; $("impPaste").value = "";
+    if (!$("impName").value.trim()) $("impName").value = f.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").slice(0, 120);
+    var ext = (/\.([a-z0-9]+)$/i.exec(f.name) || [])[1], base = f.name.replace(/\.[^.]+$/, "");
+    ext = ext ? ext.toLowerCase() : "";
+    $("impMsg").textContent = "Reading " + f.name + "…";
+    var p;
+    if (ext === "xlsx" || ext === "xlsm") {
+      if (typeof DecompressionStream === "undefined") { $("impMsg").textContent = "This browser can't read .xlsx files. Save the sheet as CSV, or paste the rows instead."; return; }
+      p = f.arrayBuffer().then(readXlsx).then(function (sheets) {
+        var gs = [], skipped = [];
+        sheets.forEach(function (s) { var g = casesFromRows(s.rows, s.name); if (g) gs = gs.concat(g); else skipped.push(s.name); });
+        finishParse(gs, skipped, f.name);
+      });
+    } else if (ext === "json") p = f.text().then(function (t) { finishParse(fromJson(JSON.parse(t)), [], f.name); });
+    else p = f.text().then(function (t) { var g = casesFromRows(parseDelimited(t.replace(/^﻿/, ""), ext === "csv" ? "," : "\t"), base); finishParse(g || [], [], f.name); });
+    p.catch(function (e) { $("impMsg").textContent = "This file couldn't be read: " + ((e && e.message) || "unknown format") + "."; });
+  });
+  var pasteTimer = null;
+  $("impPaste").addEventListener("input", function () {
+    clearTimeout(pasteTimer);
+    pasteTimer = setTimeout(function () {
+      var t = $("impPaste").value;
+      if (!t.trim()) { parsed = null; $("impPreview").hidden = true; updateImp(); return; }
+      $("impFileName").textContent = ".xlsx, .csv, .tsv or .json";
+      var d = t.indexOf("\t") >= 0 ? "\t" : ",";
+      finishParse(casesFromRows(parseDelimited(t, d), "Pasted cases") || [], [], "pasted rows");
+    }, 250);
+  });
+  $("impSave").addEventListener("click", function () {
+    if (!parsed || !db) return;
+    var name = $("impName").value.trim().slice(0, 120), sid = slug(name), old = suiteById(sid);
+    var plats = [["impPWeb", "web"], ["impPAnd", "android"], ["impPIos", "ios"]].filter(function (x) { return $(x[0]).checked; }).map(function (x) { return x[1]; });
+    var docs = [], order = 0, LIMIT = 200 * 1024;
+    parsed.groups.forEach(function (g) {
+      var chunk = [], part = 1;
+      function flush() { if (!chunk.length) return; order++; docs.push({ id: sid + "~" + String(order).padStart(3, "0"), data: { suite: sid, name: part > 1 ? g.name + " (" + part + ")" : g.name, order: order, cases: chunk } }); chunk = []; part++; }
+      g.cases.forEach(function (c) { chunk.push(c); if (JSON.stringify(chunk).length > LIMIT) { var last = chunk.pop(); flush(); chunk.push(last); } });
+      flush();
+    });
+    var total = parsed.groups.reduce(function (a, g) { return a + g.cases.length; }, 0);
+    $("impSave").disabled = true;
+    var i = 0;
+    function next() {
+      var d = docs[i++];
+      if (!d) return Promise.resolve();
+      $("impMsg").textContent = "Saving module " + i + " of " + docs.length + "…";
+      return db.doc("groups/" + d.id).set(d.data).then(next);
+    }
+    // Remove leftover modules when a suite is replaced with fewer of them.
+    function prune() {
+      if (!old) return Promise.resolve();
+      return db.collection("groups").where("suite", "==", sid).get().then(function (snap) {
+        var keep = docs.map(function (d) { return d.id; }), dels = snap.docs.filter(function (d) { return keep.indexOf(d.id) < 0; });
+        return dels.reduce(function (p, d) { return p.then(function () { return db.doc("groups/" + d.id).delete(); }); }, Promise.resolve());
+      });
+    }
+    next().then(prune).then(function () {
+      return db.doc("suites/" + sid).set({ name: name, platforms: plats, groups: docs.length, cases: total, source: parsed.source, importedBy: myId, importedAt: new Date().toISOString() });
+    }).then(function () {
+      $("impMsg").textContent = "Saved " + total + " test cases.";
+      setTimeout(function () { $("impDlg").close(); }, 900);
+      $("impPaste").value = ""; parsed = null;
+    }).catch(function (e) {
+      $("impMsg").textContent = (e && (e.code === "invalid_argument" || e.code === "not_granted")) ? "You have view-only access, so test cases can't be added." : "Saving stopped part way. Try again; saved modules are overwritten, not duplicated.";
+      $("impSave").disabled = false;
+    });
+  });
+
+  /* ---------- controls ---------- */
+  $("runSel").addEventListener("change", function (e) { selectRun(e.target.value); });
+  function refilter() { var list = filteredRuns(); if (!list.some(function (r) { return r.id === selId; })) selId = list.length ? list[0].id : null; selectRun(selId); }
+  $("fPlat").addEventListener("change", refilter);
+  $("fEnv").addEventListener("change", refilter);
+  $("fq").addEventListener("input", renderCases);
+  $("fRole").addEventListener("change", renderCases);
+  $("fStatus").addEventListener("change", renderCases);
+
+  /* ---------- data ---------- */
+  function use(n) {
+    try { return (window.claude && window.claude.use) ? window.claude.use(n).catch(function () { return null; }) : Promise.resolve(null); }
+    catch (e) { return Promise.resolve(null); }
+  }
+  Promise.all([use("db"), use("user"), use("assets")]).then(function (ns) {
+    db = ns[0]; user = ns[1]; assets = ns[2];
+    if (!db) { runsState = "nodb"; suitesState = "nodb"; renderAll(); return; }
+    var who = user ? Promise.all([user.id().catch(function () { return null; }), user.can("data.write")]) : Promise.resolve([null, null]);
+    who.then(function (w) {
+      myId = w[0]; canWrite = w[1] !== false;
+      var timer = setTimeout(function () { if (runsState === "loading") { runsState = "unreachable"; renderAll(); } }, 10000);
+      db.collection("suites").limit(200).onSnapshot(function (snap) {
+        suites = snap.docs.map(function (d) { var x = d.data() || {}; return { id: d.id, name: str(x.name) || d.id, platforms: arr(x.platforms), cases: +x.cases || 0 }; });
+        suites.sort(function (a, b) { return a.name.localeCompare(b.name); });
+        suitesState = "ready"; renderAll();
+      }, function () { suitesState = "error"; renderAll(); });
+      db.collection("runs").orderBy("date", "desc").limit(200).onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(timer);
+        runs = snap.docs.map(function (d) {
+          var x = d.data() || {};
+          return { id: d.id, date: str(x.date), label: str(x.label), suite: str(x.suite), suiteName: str(x.suiteName), env: str(x.env), platform: str(x.platform),
+            build: str(x.build), device: str(x.device), groups: arr(x.groups).map(str), caseIds: arr(x.caseIds).map(str), caseCount: +x.caseCount || 0,
+            batch: str(x.batch), createdAt: str(x.createdAt), results: (x.results && typeof x.results === "object") ? x.results : {} };
+        });
+        runs.sort(function (a, b) { return a.date === b.date ? (a.createdAt < b.createdAt ? 1 : -1) : (a.date < b.date ? 1 : -1); });
+        runsState = "ready";
+        var list = filteredRuns();
+        if (!list.some(function (r) { return r.id === selId; })) selId = list.length ? list[0].id : null;
+        selectRun(selId);
+      }, function () {
+        clearTimeout(timer);
+        if (!runs.length) runsState = "unreachable";
+        $("banner").textContent = "Live updates stopped. Reload the page to see the latest results."; $("banner").hidden = false;
+        renderAll();
+      });
+    });
+  });
+  renderAll();
+})();
+</script>
