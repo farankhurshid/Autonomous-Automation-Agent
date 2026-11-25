@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Najm DA HHD Test Execution Report</title>
+<style>
+  :root { --fg:#1b2530; --muted:#5b6b78; --line:#d8dee4; --head:#f2f5f8; --pass:#0a7d22; --fail:#b42318; --blocked:#9a6700; --notrun:#5b6b78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: var(--fg); font: 15px/1.55 "Segoe UI", Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .byline { color: var(--muted); margin: 0 0 18px; }
+  p { margin: 0 0 10px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 14px; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--head); font-weight: 600; }
+  code { background: var(--head); padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+  ol, ul { margin: 0 0 12px; padding-left: 22px; }
+  li p { margin: 0 0 4px; }
+  ul.tasks { list-style: none; padding-left: 4px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .pass { color: var(--pass); background: #e6f4ea; }
+  .blocked { color: var(--blocked); background: #fff4d6; }
+  .notrun { color: var(--notrun); background: #eef1f4; }
+  @media print { main { padding: 0; } h2 { break-after: avoid; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Najm DA HHD Test Execution Report</h1>
+<p class="byline">18 Nov 2026</p>
+
+<p>5 of 6 test cases for Login (HHD) and Registration Officer (HHD) were run on a physical phone: 4 passed, 1 is blocked, and 1 was not run. Case DA1811263 was registered, paid in cash and assigned to AssrHamzaNew as part of the RO run. The blocker is the owner document upload in RO registration (defect 1).</p>
+
+<h2 id="results">Results</h2>
+<table>
+<thead><tr><th>Test case</th><th>Scenario</th><th>Result</th><th>Duration</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>HHD-LOG-01</td><td>Valid login with OTP</td><td><span class="badge pass">Passed</span></td><td>37 s</td><td>Home screen reached; OTP row verified in DB</td></tr>
+<tr><td>HHD-LOG-02</td><td>Wrong OTP, expiry, Resend Code</td><td><span class="badge pass">Passed</span></td><td>5 min 37 s</td><td>"incorrect" error shown; new OTP after Resend logged in</td></tr>
+<tr><td>HHD-LOG-03</td><td>Forgot password</td><td><span class="badge notrun">Not run</span></td><td>–</td><td>Skipped: would change the shared account's password</td></tr>
+<tr><td>HHD-RO-01</td><td>Register case, pay Cash, assign assessor</td><td><span class="badge pass">Passed</span></td><td>about 15 min (manual-assisted)</td><td>DA1811263 created, stage Assigned to Assessor, cash 275 recorded</td></tr>
+<tr><td>HHD-RO-02</td><td>Register case, pay POS</td><td><span class="badge blocked">Blocked</span></td><td>–</td><td>Owner document upload stops responding after the photo picker closes</td></tr>
+<tr><td>HHD-RO-03</td><td>Print receipt</td><td><span class="badge pass">Passed</span></td><td>about 1 min</td><td>Receipt preview, "The invoice has been printed successfully"</td></tr>
+</tbody>
+</table>
+
+<h2 id="environment-and-test-data">Environment and test data</h2>
+<table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Device</td><td>vivo V2310, Android 15 (physical phone)</td></tr>
+<tr><td>App</td><td>DA HHD, Revamp Test Env Build 12-Nov-2026 (shows V80)</td></tr>
+<tr><td>Execution</td><td>WebdriverIO 9 + Appium 2 (UiAutomator2) on the tester's PC, over GlobalProtect VPN</td></tr>
+<tr><td>OTP</td><td>Read automatically from <code>NajmDamageAssessment.dbo.otptransaction</code>, newest row for the mobile number shown on screen (ends 1000)</td></tr>
+<tr><td>Accounts</td><td>Truck Center Light: AssrHamzaNew (Login), ROHamzaNew (RO)</td></tr>
+<tr><td>Accident reference</td><td>RY18112632 (Najm), 2 parties, both 50% liability, insurer CHUBB Arabia</td></tr>
+<tr><td>Customer mobile used</td><td>566011000 (team test number), replacing the numbers held in the accident record</td></tr>
+<tr><td>Document images</td><td>Generated, labelled test images ("DA TEST IMAGE") in a separate DATest album on the phone; no personal photos used</td></tr>
+</tbody>
+</table>
+
+<h2 id="login-hhd">Login (HHD)</h2>
+<p>Both login cases passed on the final run (started 11:44 UTC); each starts with the app's data cleared, so it opens logged out.</p>
+<p><strong>HHD-LOG-01: valid login with OTP (Passed, 37 s).</strong> As AssrHamzaNew: the login screen showed User name, Password, Remember me, Forget my password, Login and "Version number: V80". After Login, the Login Verification screen showed Verification Code, six OTP boxes and "Code will expire in". The OTP was read from the database, typed and submitted with Validate code; Android's notification prompt was allowed; Home opened (My Cases, Completed Cases, Assigned Cases).</p>
+<p><strong>HHD-LOG-02: wrong OTP, expiry and Resend (Passed, 5 min 37 s).</strong> A wrong code (the real one with its last digit changed) showed the "incorrect" error. The test waited for the 5:00 countdown to end, tapped Resend Code, saw the countdown restart, typed the new OTP from the database and reached Home.</p>
+<p><strong>HHD-LOG-03: forgot password (Not run).</strong> Skipped on purpose: it would change the password of the shared test account.</p>
+
+<h2 id="registration-officer-hhd">Registration Officer (HHD)</h2>
+<p>HHD-RO-01 and HHD-RO-03 passed: case <strong>DA1811263</strong> was registered, paid in cash and assigned to AssrHamzaNew. HHD-RO-02 (POS) is blocked by the document upload step.</p>
+<p><strong>HHD-RO-01: register, pay by Cash, assign an assessor (Passed).</strong> Steps run as ROHamzaNew:</p>
+<ol>
+<li><p>Home &gt; Register New Case &gt; Najm, Car, Inside DA Center &gt; Next.</p></li>
+<li><p>Case Reference Number RY18112632 &gt; Next. The app listed 2 parties; party 1 (Toyota Camry 2022, 9038 A) was chosen.</p></li>
+<li><p>Payment Calculation, then Vehicle Info. Reg.Type was empty in the accident record; set to Private.</p></li>
+<li><p>Vehicle owner type Saudi. Owner mobile from the record (5026516532) was rejected: "Mobile number is not valid". Replaced with 566011000.</p></li>
+<li><p>Uploaded Vehicle Registration and Damage Report Photo (test images).</p></li>
+<li><p>Fees Payment showed 275.00 + VAT (15%) 41.25 = 316.25. Cash, received 320, change 3.75 &gt; End and confirm the payment.</p></li>
+<li><p>"Payment and registration were completed successfully" &gt; Assign Assessor &gt; AssrHamzaNew_124534 (Available) &gt; Confirm assign assessor.</p></li>
+<li><p>"This case has been assigned to AssrHamzaNew_124534".</p></li>
+</ol>
+<p>Database check: DACase DA1811263, reference RY18112632, stage 2 (Assigned to Assessor), IsFeesPaymentDone = true, Assessor1 = 124534. DACaseFeesPayment row: cash (type 1), amount 275, accepted by user 124532, 18 Nov 2026 14:23 UTC.</p>
+<p><strong>HHD-RO-03: print the receipt (Passed).</strong> Print Receipt opened the Receipt preview; Done showed "The invoice has been printed successfully". DA1811263 appears in Case Listing (Center Cases) as Assigned to Assessor, New Case. When the same reference was opened again, party 1 showed "already registered on the following case DA1811263".</p>
+<p><strong>HHD-RO-02: register and pay by POS (Blocked).</strong> Party 2 of RY18112632 (Toyota Camry 2021, no plate in the record) was taken through Vehicle Info (plate set to 7701 B) and Vehicle Owner. On the owner documents, the Gallery option opened the system photo picker, which then closed without returning a photo. After that the document upload buttons stopped responding until the app was restarted. This happened on three attempts, so the POS payment step was not reached. No case was created for party 2.</p>
+
+<h2 id="defects-and-observations">Defects and observations</h2>
+<p>None of these stopped RO-01 or RO-03; items 1 and 2 need the team's view.</p>
+<table>
+<thead><tr><th>#</th><th>Area</th><th>Observation</th><th>Severity (suggested)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>RO, owner documents</td><td>After the photo picker closes without a photo, the Vehicle Registration / Damage Report upload buttons stop responding until the app restarts. Blocks RO-02 under automation; to be checked by hand.</td><td>High</td></tr>
+<tr><td>2</td><td>RO, accident data</td><td>The accident record's owner mobile (5026516532, 10 digits) fails the app's check "Mobile number is not valid", and Reg.Type and plate can be empty; the RO must fix them before Pay Assessment Fees works. Pay Assessment Fees gives no message when something is missing.</td><td>Medium</td></tr>
+<tr><td>3</td><td>RO, Thank you screen</td><td>After payment the VAT line (41.25) is labelled "Assessment Fees Total"; on Fees Payment the same line is "VAT (15%)".</td><td>Low</td></tr>
+<tr><td>4</td><td>RO, View All Cases</td><td>"View All Cases" after printing goes to Home (My Cases: "No cases found"); the new case is under Case Listing instead.</td><td>Low</td></tr>
+<tr><td>5</td><td>All, performance</td><td>Screens are slow on the test environment: Home up to 2 min after launch, the party list up to 2 min after entering a reference, the Assigned Cases list about 1 min.</td><td>Medium</td></tr>
+<tr><td>6</td><td>All, evidence</td><td>The app blocks screen capture, so screenshots and screen recordings are black. Evidence here is the app's on-screen text plus database checks.</td><td>Info</td></tr>
+<tr><td>7</td><td>Manual vs app</td><td>OTP is submitted with a Validate code button; Resend Code is visible during the whole countdown; the registration form also asks Vehicle Type and Assessment Location; Case Type has 8 options (Najm, Moroor, Civil Defence, Police, Court Order, TGA, Personal Purpose, Other). The user manual should be updated.</td><td>Info</td></tr>
+</tbody>
+</table>
+
+<h2 id="open-items">Open items</h2>
+<ul class="tasks">
+<li><input type="checkbox" disabled> Run HHD-RO-02 (POS) by hand on the phone, or after the document upload issue is fixed; party 2 of RY18112632 is still free.</li>
+<li><input type="checkbox" disabled> Provide a spare account with a readable email for HHD-LOG-03 (forgot password changes the account's password, so it was not run on the shared account).</li>
+<li><input type="checkbox" disabled> Agree a source of accident references for RO runs: each run registers a real case (this run used RY18112632, created 18 Nov 10:17).</li>
+<li><input type="checkbox" disabled> Decide whether DA1811263 should be assessed next (it is now with AssrHamzaNew) or cancelled.</li>
+<li><input type="checkbox" disabled> Ask the developers for a QA build that allows screen capture, so runs have video evidence.</li>
+</ul>
+</main>
+</body>
+</html>
