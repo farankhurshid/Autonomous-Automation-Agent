@@ -19,6 +19,9 @@ knowledge-base/images/
 # Importer output, regenerated with agent/import-cases.js
 agent/imports/
 
+# Screenshots from Playwright web runs: they can show real case data
+evidence/
+
 # OS and editor files
 .DS_Store
 Thumbs.db
