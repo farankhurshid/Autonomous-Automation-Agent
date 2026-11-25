@@ -30,14 +30,14 @@ Current suites: **Najm DA HHD app** (20 cases, Android and iOS) and **Najm DA us
    If the cases are already in the tracker, skip this step.
 3. **Create the runs.** Create one `runs` doc per platform, all with the same `batch` id and with `results: {}`. Set `caseCount` to the number of cases the run includes. To run only some cases, set `groups` or `caseIds`. Give the user the tracker link.
 4. **Guide execution when asked.** On **web**, use Playwright as described under Platforms below. On Android and iOS, go one case at a time. Show the preconditions, test data and numbered steps with their expected results. Then ask for Pass, Fail or Blocked, the failing step, a defect ID and notes. Write each answer straight away with `update` on `runs/<id>` (`{results: {<caseId>: {...}}}`). Evidence files are uploaded by the tester on the page. In chat, take a link instead.
-5. **Report.** From the `runs` of a `batch`, summarise pass, fail, blocked and not run per platform. List failures with their step, defect and notes. Point out cases that pass on one platform and fail on another. Save HTML reports in `reports/`.
+5. **Report.** From the `runs` of a `batch`, summarise pass, fail, blocked and not run per platform. List failures with their step, defect and notes. Point out cases that pass on one platform and fail on another. Show how many web results were carried out with Playwright (`by` contains `Claude (Playwright)`) and how many by a tester alone. Save HTML reports in `reports/`.
 
 ## Platforms
 
 - **Web:** record the browser and OS on the run. When the user asks to run web cases manually, carry them out in the browser with the Playwright MCP server (`playwright` in `.mcp.json`: Chrome, headed, a clean profile each session, 1366x768):
   1. Open the environment's portal URL. When the login page shows, stop and let the tester type the username, password and OTP in the browser window. Never type credentials or OTPs through Playwright and never read them from `automation/.env`.
   2. For each case, show the preconditions and test data, then do the steps one at a time. After each step take a snapshot, and a screenshot at checkpoints, and compare the screen with the expected result.
-  3. Stop at the first step that doesn't match, or that you can't carry out (missing data, captcha, an element you can't find). Show what you saw next to what was expected.
+  3. Stop at the first step that doesn't match, or that you can't carry out (missing data, captcha, an element you can't find). Show what you saw next to what was expected. When the tester says they'll do a step themselves, wait until they say it's done, then go on from the next step. When they ask, skip a case, stop, or continue from a given case.
   4. Propose Pass, Fail or Blocked and wait for the tester to confirm or correct it, along with the defect ID and notes. Never record a result the tester hasn't confirmed.
   5. Write the confirmed result with `update` on `runs/<id>`. Set `by` to `<tester> + Claude (Playwright)`, so reports show which results the agent carried out.
   Save screenshots as `evidence/<run id>/<case id>/step-<n>.png` (the folder is git-ignored). The tracker only gets file paths. The tester uploads the screenshots they want on the tracker page. If Playwright isn't available, fall back to guiding the tester one case at a time.
